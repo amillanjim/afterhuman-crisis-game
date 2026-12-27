@@ -1,0 +1,16 @@
+# Local settings
+.DS_Store
+.idea/
+.vscode/
+*.log
+.worktrees/
+
+# Credentials and local environment
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.p12
+*.jks
+*.keystore
