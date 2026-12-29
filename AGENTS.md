@@ -4,21 +4,24 @@ Write project files, commits and pull requests in English. Work on one assigned 
 
 ## Plan
 
-- Read the task and its pinned Spec or issue. Identify the expected outcome, acceptance criteria, allowed paths, owner and independent reviewer.
-- Read these standing instructions and any applicable scoped instructions at the trusted base revision. Identify the bounded context, its public interfaces and affected consumers.
-- Select applicable ADRs by scope and dependency. Only accepted decisions govern current work. Use the exact contract versions. Search results and examples can add context but cannot override or replace required sources.
-- Stop the affected work if a required source is missing, stale or contradictory. Report the conflict and the decision needed. For discovery, label assumptions and open questions.
+- Read the pinned Spec or issue, these instructions and applicable scoped instructions at the trusted base. Identify the outcome, criteria, allowed paths, affected domains, consumers and independent reviewer.
+- Find decisions by ID, bounded context, path, contract and dependency. Load every applicable accepted rule, its check references and exact contract versions. Read the Markdown rationale and examples on demand. Search can supplement required sources.
+- Stop affected work on missing, stale or conflicting requirements. Report the decision needed. Label assumptions during discovery.
 
 ## Build
 
-- Use a short-lived branch from `main` and separate worktrees for concurrent changes. Stay within the assigned scope. Read access does not grant write permission.
-- Specify behavior first. Agree on interfaces and schemas before changing producers or consumers. Use public contracts across domains and keep game runtime independent of factory tooling.
-- When changing an architectural decision, include the replacement ADR, linked status changes, affected contracts and checks in the same PR. Preserve historical reasoning. A proposed change cannot authorize itself.
-- Keep credentials, private notes and local environment files out of Git.
+- Use a short-lived branch from `main` and separate worktrees for concurrent changes. Stay within the assigned write scope. Keep credentials, private notes and local environment files out of Git.
+- Specify behavior and agree on interfaces before changing producers or consumers. Use public contracts across domains. Keep the game runtime independent of factory tooling.
+
+## Architecture decisions
+
+- Copy [the template](docs/adr/template.md) to `docs/adr/NNNN-short-title.md` for one decision. Use the next unused ID. Keep rules in YAML front matter. Explain trade-offs in Markdown. Use Git for revisions and PR reviews for approval.
+- Only `accepted` decisions govern. Treat `proposed` and `rejected` records as informational. For `deprecated` records, require explicit migration guidance and an end condition. Follow `superseded` links to an accepted successor and verify scope.
+- Replace a changed decision with a new ID. Preserve history and update both links, affected contracts and checks in the same PR. A proposal cannot authorize itself.
 
 ## Verify
 
-- For behavior changes, reproduce a failing case before the fix. Rerun affected checks, including consumer tests for contract changes. Check structure, domain behavior and actual evidence separately.
-- For documentation, check paths, examples, lifecycle links and consistency with the approved scope. Copy [the ADR template](docs/adr/template.md) to `docs/adr/NNNN-short-title.md` for each decision. Keep the complete structured record in YAML front matter. Map each rule ID to a verification entry. Use the Markdown body for rationale and examples that refer to rule IDs.
-- Report the base and candidate revisions, sources used, changed paths, results by criterion and gaps. Never count an unavailable check as passing or weaken a check to pass.
+- Map each rule ID to a check or review procedure. Keep run results in verification reports. A check reference alone proves nothing about execution.
+- For behavior changes, reproduce a failing case first. Rerun affected checks, including consumer tests for contract changes. Check structure, behavior and evidence separately. For documentation, verify paths, examples, links and scope.
+- Report base and candidate revisions, sources, paths, results by criterion and gaps. Never weaken checks or count unavailable checks as passing.
 - Request independent review. Do not self-approve, merge, publish releases or start unrelated tasks.
