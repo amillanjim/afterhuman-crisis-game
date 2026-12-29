@@ -1,4 +1,5 @@
-# Copy to docs/adr/NNNN-short-title.yaml. Use the next free ID and one decision per file.
+---
+# Copy to docs/adr/NNNN-short-title.md. Use the next free ID and one decision per file.
 # Replace placeholders. Use [] for empty lists and null for inapplicable optional fields.
 id: ADR-NNNN
 title: "<One architectural decision>"
@@ -73,3 +74,21 @@ lifecycle:
   review_trigger: "<Condition that warrants reconsideration>"
   transition: null  # Required when deprecated. Include migration instructions and owner.
   end_condition: null  # Required when deprecated. Specify when the transition ends.
+---
+
+# <Decision title>
+
+<!-- Replace these prompts before review. Keep the YAML front matter authoritative.
+Use the narrative for context and examples. Refer to rules by ID. -->
+
+## Why this decision matters
+
+Describe the situation that led to the decision. Who is affected? What would go wrong if the team did nothing?
+
+## How it works in practice
+
+Walk through a concrete example. Refer to the relevant rule IDs and show what a reviewer would observe in a passing and a failing case.
+
+## Trade-offs and follow-up
+
+Explain why the closest alternative fell short. Describe the cost we accept and what new evidence would lead us to reconsider.
