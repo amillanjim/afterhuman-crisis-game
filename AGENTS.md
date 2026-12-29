@@ -6,6 +6,8 @@ The [naming rules in CONTRIBUTING.md](CONTRIBUTING.md) are mandatory. Before cre
 
 ## Plan
 
+Read the current handoff in [the tracker](docs/PROGRESS.md) and consult the [project overview](docs/PROJECT.md) as needed. The tracker does not assign work. When progress changes, update the tracker in the same PR where scope permits. Otherwise provide the proposed update in the handoff. Link observed evidence and record the next action.
+
 Start with these instructions at the trusted base revision. Reuse context already loaded for the same revision.
 
 1. **Task.** Read the assignment and its pinned issue or Spec, if any. For a shared Spec, start with the outcome, scope and linked criteria. Include any cross-cutting requirements. A self-contained Task can supply its own criteria.

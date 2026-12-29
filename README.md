@@ -4,16 +4,9 @@ An original zombie survival game and the AI-assisted software factory used to de
 
 This repository starts with documentation and working agreements. There is no build or runtime yet.
 
-## First tasks
+## Start here
 
-These two drafts can be prepared independently.
-
-| ID | Assignment | Intended output |
-| --- | --- | --- |
-| P01a | Define the first playable encounter and the learning goal. | `docs/product/vision.md` |
-| P03a | Assess repository, runner and deployment constraints using read-only evidence. | `docs/engineering/capabilities.md` |
-
-The engine, target platform and release architecture remain open. Reserve `game/` for the game and `factory/` for development tooling.
+Read the [project overview](docs/PROJECT.md) for product goals, architecture, learning and the V2.1 plan. Open the [progress tracker](docs/PROGRESS.md) for current work, evidence and the next assignment.
 
 ## Working documents
 
