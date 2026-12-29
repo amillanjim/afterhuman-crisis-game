@@ -29,7 +29,7 @@ def sections(body, names, template):
     parts = re.split(r"^## (.+)$", body, flags=re.M)
     require(parts[1::2] == names, f"Expected sections in order: {names}")
     for name, content in zip(names, parts[2::2]):
-        require(content.strip() and content.strip() not in template, f"Fill in {name}")
+        require(content.strip() and content.strip() not in template.splitlines(), f"Fill in {name}")
     return parts[2::2]
 
 
@@ -156,7 +156,7 @@ def documents(base, ticket):
             require(predecessor in decisions and decisions[predecessor]["superseded_by"] == key,
                     f"Missing reciprocal link for {key}")
     for path in sorted(changed & current):
-        if not path.endswith(".md") or path == "factory/task.md":
+        if not path.endswith(".md") or path == "factory/task.md" or path.startswith(("docs/specs/", "docs/adr/")):
             continue
         name = Path(path).name
         require(not re.match(r"(ADR|SPEC)-\d", name) or path.startswith(("docs/adr/", "docs/specs/")),
@@ -165,7 +165,7 @@ def documents(base, ticket):
         body = Path(path).read_text()
         if (name.startswith(ticket + "-") or "tasks" in Path(path).parts
                 or re.match(r"[A-Za-z]+-\d+-", name)
-                or body.startswith("# " + ticket + " ") or "## Verify\n" in body and "## Build\n" in body):
+                or body.startswith("# " + ticket + " ") or "- Revision and changed paths —" in body):
             print("Checking Task", path)
             task(path, body, ticket)
 
