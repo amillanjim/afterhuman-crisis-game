@@ -2,6 +2,8 @@
 
 Write project files, commits and pull requests in English. Work on one assigned task at a time.
 
+The [naming rules in CONTRIBUTING.md](CONTRIBUTING.md) are mandatory. Before creating an ADR, Spec, Task, pull request, branch or commit, check its name against the required format and correct any mismatch.
+
 ## Plan
 
 - Read the pinned Spec or issue, these instructions and applicable scoped instructions at the trusted base. Identify the outcome, criteria, allowed paths, affected domains, consumers and independent reviewer.
@@ -15,7 +17,7 @@ Write project files, commits and pull requests in English. Work on one assigned 
 
 ## Architecture decisions
 
-- Copy [the template](docs/adr/template.md) to `docs/adr/NNNN-short-title.md` for one decision. Use the next unused ID. Keep rules in YAML front matter. Explain trade-offs in Markdown. Use Git for revisions and PR reviews for approval.
+- Follow the [ADR instructions](CONTRIBUTING.md#adrs) for one decision per record. Use Git for revisions and PR reviews for approval.
 - Only `accepted` decisions govern. Treat `proposed` and `rejected` records as informational. For `deprecated` records, require explicit migration guidance and an end condition. Follow `superseded` links to an accepted successor and verify scope.
 - Replace a changed decision with a new ID. Preserve history and update both links, affected contracts and checks in the same PR. A proposal cannot authorize itself.
 

@@ -1,4 +1,4 @@
-# <Task ID> — <outcome>
+# <TICKET-ID> <Verb> <objective>
 
 - Owner and independent reviewer —
 - Spec or issue and revision —
