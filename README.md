@@ -19,4 +19,4 @@ The engine, target platform and release architecture remain open. Reserve `game/
 
 - Read the [agent instructions](AGENTS.md) before starting a task.
 - Copy the [task template](factory/task.md) into the issue or work note.
-- Use the [feature specification](docs/specs/template.md) for new behavior and the [decision record](docs/adr/template.md) for architectural choices.
+- Use the [feature specification](docs/specs/template.md) for new behavior and the [ADR template](docs/adr/template.md) for architectural choices. Each ADR keeps the decision, rules and check references in YAML front matter. Read the Markdown body for rationale, trade-offs and examples.
