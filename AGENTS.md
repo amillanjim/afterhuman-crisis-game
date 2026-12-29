@@ -2,13 +2,18 @@
 
 Write project files, commits and pull requests in English. Work on one assigned task at a time.
 
-The [naming rules in CONTRIBUTING.md](CONTRIBUTING.md) are mandatory. Before creating an ADR, Spec, Task, pull request, branch or commit, check its name against the required format and correct any mismatch.
+The [naming rules in CONTRIBUTING.md](CONTRIBUTING.md) are mandatory. Before creating an ADR, Spec, Task, pull request, branch or commit, consult the relevant section and any linked rules. Correct naming errors before proceeding.
 
 ## Plan
 
-- Read the pinned Spec or issue, these instructions and applicable scoped instructions at the trusted base. Identify the outcome, criteria, allowed paths, affected domains, consumers and independent reviewer.
-- Find decisions by ID, bounded context, path, contract and dependency. Load every applicable accepted rule, its check references and exact contract versions. Read the Markdown rationale and examples on demand. Search can supplement required sources.
-- Stop affected work on missing, stale or conflicting requirements. Report the decision needed. Label assumptions during discovery.
+Start with these instructions at the trusted base revision. Reuse context already loaded for the same revision.
+
+1. **Task.** Read the assignment and its pinned issue or Spec, if any. For a shared Spec, start with the outcome, scope and linked criteria. Include any cross-cutting requirements. A self-contained Task can supply its own criteria.
+2. **Scope.** Identify allowed paths, constraints, dependencies, owner and independent reviewer. Read applicable `AGENTS.md` files at the trusted base from the repository root down to each affected directory. Identify affected domains, public interfaces and consumers.
+3. **Decisions.** Screen ADR front matter by ID, `contexts`, `scope`, `contracts` and dependencies. Follow the [decision lifecycle](#architecture-decisions). Read every applicable accepted rule, its verification references and the exact contract revisions. Consult Markdown rationale and examples as needed.
+4. **Implementation.** Inspect the affected code, tests or documents. Use search to locate sources. Verify requirements against the sources themselves.
+
+Before editing, match each applicable criterion and rule ID to a check or review procedure. If new paths or dependencies emerge, revisit the affected steps. Stop affected work on missing, stale or conflicting requirements and report the decision needed. Label assumptions during discovery.
 
 ## Build
 
@@ -23,7 +28,7 @@ The [naming rules in CONTRIBUTING.md](CONTRIBUTING.md) are mandatory. Before cre
 
 ## Verify
 
-- Map each rule ID to a check or review procedure. Keep run results in verification reports. A check reference alone proves nothing about execution.
+- Record observed results by rule ID in verification reports. A check reference alone proves nothing about execution.
 - For behavior changes, reproduce a failing case first. Rerun affected checks, including consumer tests for contract changes. Check structure, behavior and evidence separately. For documentation, verify paths, examples, links and scope.
 - Report base and candidate revisions, sources, paths, results by criterion and gaps. Never weaken checks or count unavailable checks as passing.
 - Request independent review. Do not self-approve, merge, publish releases or start unrelated tasks.
