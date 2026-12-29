@@ -1,6 +1,6 @@
 # Afterhuman Crisis • Agent instructions
 
-Write project files, commits and pull requests in English. Work on one assigned task at a time.
+Write project files, commits and pull requests in English. Follow the [contributing guide](CONTRIBUTING.md) for naming. Work on one assigned task at a time.
 
 ## Plan
 
@@ -15,7 +15,7 @@ Write project files, commits and pull requests in English. Work on one assigned 
 
 ## Architecture decisions
 
-- Copy [the template](docs/adr/template.md) to `docs/adr/NNNN-short-title.md` for one decision. Use the next unused ID. Keep rules in YAML front matter. Explain trade-offs in Markdown. Use Git for revisions and PR reviews for approval.
+- Copy [the template](docs/adr/template.md) to `docs/adr/ADR-NNNN-short-title.md` for one decision. Use the next unused ID. Keep rules in YAML front matter. Explain trade-offs in Markdown. Use Git for revisions and PR reviews for approval.
 - Only `accepted` decisions govern. Treat `proposed` and `rejected` records as informational. For `deprecated` records, require explicit migration guidance and an end condition. Follow `superseded` links to an accepted successor and verify scope.
 - Replace a changed decision with a new ID. Preserve history and update both links, affected contracts and checks in the same PR. A proposal cannot authorize itself.
 
