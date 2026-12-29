@@ -19,6 +19,6 @@ Write project files, commits and pull requests in English. Work on one assigned 
 ## Verify
 
 - For behavior changes, reproduce a failing case before the fix. Rerun affected checks, including consumer tests for contract changes. Check structure, domain behavior and actual evidence separately.
-- For documentation, check paths, examples, lifecycle links and consistency with the approved scope. Copy [the YAML template](docs/adr/template.yaml) to `docs/adr/NNNN-short-title.yaml` for each decision. Match each rule ID to a verification entry.
+- For documentation, check paths, examples, lifecycle links and consistency with the approved scope. Copy [the ADR template](docs/adr/template.md) to `docs/adr/NNNN-short-title.md` for each decision. Keep the complete structured record in YAML front matter. Map each rule ID to a verification entry. Use the Markdown body for rationale and examples that refer to rule IDs.
 - Report the base and candidate revisions, sources used, changed paths, results by criterion and gaps. Never count an unavailable check as passing or weaken a check to pass.
 - Request independent review. Do not self-approve, merge, publish releases or start unrelated tasks.
