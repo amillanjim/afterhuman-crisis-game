@@ -17,7 +17,7 @@ The engine, target platform and release architecture remain open. Reserve `game/
 
 ## Working documents
 
-See the [contributing guide](CONTRIBUTING.md) for naming conventions and when to use a Spec or a Task.
+See the [contributing guide](CONTRIBUTING.md) for agent instructions on creating ADRs, Specs, Tasks, pull requests, branches and commits.
 
 - Read the [agent instructions](AGENTS.md) before starting a task.
 - Copy the [task template](factory/task.md) into the issue or work note.
