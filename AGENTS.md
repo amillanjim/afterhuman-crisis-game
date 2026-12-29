@@ -1,6 +1,8 @@
 # Afterhuman Crisis • Agent instructions
 
-Write project files, commits and pull requests in English. Follow the [creation rules](CONTRIBUTING.md) for ADRs, Specs, Tasks, pull requests, branches and commits. Work on one assigned task at a time.
+Write project files, commits and pull requests in English. Work on one assigned task at a time.
+
+The [naming rules in CONTRIBUTING.md](CONTRIBUTING.md) are mandatory. Before creating an ADR, Spec, Task, pull request, branch or commit, check its name against the required format and correct any mismatch.
 
 ## Plan
 

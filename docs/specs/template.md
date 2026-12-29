@@ -1,4 +1,4 @@
-# <Spec ID> — <feature>
+# SPEC-NNNN — <feature>
 
 - Status — Draft
 - Owner and revision —
