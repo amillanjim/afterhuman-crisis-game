@@ -22,9 +22,7 @@ Before editing, match each applicable criterion and rule ID to a check or review
 
 ## Architecture decisions
 
-- Follow the [ADR instructions](CONTRIBUTING.md#adrs) for one decision per record. Use Git for revisions and PR reviews for approval.
-- Only `accepted` decisions govern. Treat `proposed` and `rejected` records as informational. For `deprecated` records, require explicit migration guidance and an end condition. Follow `superseded` links to an accepted successor and verify scope.
-- Replace a changed decision with a new ID. Preserve history and update both links, affected contracts and checks in the same PR. A proposal cannot authorize itself.
+Use the [ADR lifecycle](CONTRIBUTING.md#adr-lifecycle) to determine which decisions govern the affected scope. Follow the [ADR instructions](CONTRIBUTING.md#adrs) when proposing or replacing a decision.
 
 ## Verify
 

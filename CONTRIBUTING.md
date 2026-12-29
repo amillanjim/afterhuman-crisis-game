@@ -1,6 +1,6 @@
-# Agent guide for Afterhuman Crisis
+# Contributing to Afterhuman Crisis
 
-Read [AGENTS.md](AGENTS.md) before starting work. Write in English. **All agents must follow the naming formats below.** Preserve the literal prefixes, separators, spacing and file extensions. Replace each placeholder with the value for the current change.
+Write in English. **The naming formats below are mandatory.** Preserve the literal prefixes, separators, spacing and file extensions. Replace each placeholder with the value for the current change.
 
 - `NNNN` is the next unused four-digit number, padded with leading zeros. ADRs and Specs have independent sequences.
 - `TICKET-ID` is the assigned ticket ID, including its original case. Use the same ID in the Task, PR body and branch.
@@ -16,10 +16,23 @@ Read [AGENTS.md](AGENTS.md) before starting work. Write in English. **All agents
 
 Create an architecture decision record (ADR) for one architectural choice.
 
-1. Check existing decisions for the affected contexts, paths and contracts. Follow the [decision lifecycle](AGENTS.md#architecture-decisions) when replacing a decision.
+1. Check existing decisions for the affected contexts, paths and contracts. Follow the [ADR lifecycle](#adr-lifecycle) when replacing a decision.
 2. Copy the [ADR template](docs/adr/template.md) to the required path. Match the YAML ID to the filename and the YAML title to the Markdown heading.
 3. Set the status to `proposed`. Fill in the date, contexts, scope and decision. Give each rule an ID, map it to a check or review procedure, and reference applicable contract revisions and source documents.
-4. Explain the context, alternatives, trade-offs and consequences in Markdown. Submit the proposal for independent review. Only accepted decisions govern implementation.
+4. Explain the context, alternatives, trade-offs and consequences in Markdown. Submit the proposal for independent review.
+
+### ADR lifecycle
+
+Use Git for revisions and independent PR review for approval. A proposal cannot authorize itself.
+
+| Status | How to use the decision |
+| --- | --- |
+| `accepted` | Apply the rules within scope. Only accepted decisions govern implementation. |
+| `proposed` or `rejected` | Treat the record as informational. |
+| `deprecated` | Require explicit migration guidance and an end condition. |
+| `superseded` | Follow `superseded_by` to an accepted successor and verify its scope. |
+
+To change a decision, propose a replacement with a new ID. Preserve the original record. In the same PR, update both records' statuses and links (`supersedes` and `superseded_by`), affected contracts and checks.
 
 ## Specs
 
