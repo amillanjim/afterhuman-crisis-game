@@ -10,6 +10,8 @@ import yaml
 TYPES = r"(?:feat|fix|refactor|docs|chore|test)"
 SLUG = r"[a-z0-9]+(?:-[a-z0-9]+)*"
 SUBJECT = TYPES + r"(?:\([^()\s]+\))?!?: \S.*"
+# Sample inputs for skill evals can look like Task records.
+SKILL_FIXTURES = "factory/agent-skills/evals/fixtures/"
 TICKET = r"[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*"
 
 
@@ -156,7 +158,8 @@ def documents(base, ticket):
             require(predecessor in decisions and decisions[predecessor]["superseded_by"] == key,
                     f"Missing reciprocal link for {key}")
     for path in sorted(changed & current):
-        if not path.endswith(".md") or path == "factory/task.md" or path.startswith(("docs/specs/", "docs/adr/")):
+        if not path.endswith(".md") or path == "factory/task.md" or path.startswith(
+                ("docs/specs/", "docs/adr/", SKILL_FIXTURES)):
             continue
         name = Path(path).name
         require(not re.match(r"(ADR|SPEC)-\d", name) or path.startswith(("docs/adr/", "docs/specs/")),

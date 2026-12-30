@@ -1,6 +1,8 @@
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
+import validate
 from validate import adr, metadata, spec, task
 
 
@@ -50,3 +52,16 @@ Measure sign-in rate."""
         task("ABC-42-add-login.md", body, "ABC-42")
         with self.assertRaises(ValueError):
             task("ABC-42-add-logout.md", body, "ABC-42")
+
+    def test_skill_fixtures_are_not_tasks(self):
+        fixture = "factory/agent-skills/evals/fixtures/example/tasks/plan.md"
+        for path, exempt in [(fixture, True), ("factory/tasks/plan.md", False),
+                             ("factory/agent-skills/tasks/plan.md", False)]:
+            def fake_git(*args):
+                return "" if args[0] == "ls-tree" else path
+            with self.subTest(path), patch.object(validate, "git", fake_git), \
+                    patch.object(Path, "is_symlink", return_value=False), \
+                    patch.object(Path, "read_text", return_value="# Sample plan"), \
+                    patch.object(validate, "task") as check:
+                validate.documents("base", "ABC-42")
+                self.assertEqual(check.called, not exempt)
