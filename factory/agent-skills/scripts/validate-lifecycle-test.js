@@ -12,7 +12,7 @@ const ROOT = path.resolve(__dirname, '..');
 function copyPack(t) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lifecycle-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
-  for (const name of ['skills', 'agents', 'commands', '.claude', '.gemini', 'lifecycle.json']) {
+  for (const name of ['skills', 'references', 'lifecycle.json']) {
     fs.cpSync(path.join(ROOT, name), path.join(dir, name), { recursive: true });
   }
   return dir;
@@ -32,20 +32,27 @@ const BREAKS = [
   ['a skill in the wrong stage', 'skills/test-driven-development/SKILL.md', '| Build | Builder |', '| Verify | Verifier |', /does not match lifecycle\.json/],
   ['a web skill without its condition', 'skills/frontend-ui-engineering/SKILL.md', 'Product has `web-ui`. ', '', /'web-ui' condition/],
   ['a router that omits a skill', 'skills/using-agent-skills/SKILL.md', '| Verify | `independent-verification` |', '| Verify | `other` |', /'independent-verification' is missing/],
-  ['a fixed Spec path', '.claude/commands/spec.md', 'Finish with', 'Save it to SPEC.md. Finish with', /project path 'SPEC\.md'/],
+  ['a fixed Spec path', 'skills/spec-driven-development/SKILL.md', '## When to Use', 'Save it to SPEC.md.\n\n## When to Use', /project path 'SPEC\.md'/],
   ['a fixed decision folder', 'skills/documentation-and-adrs/SKILL.md', '## When to Use', 'Use docs/decisions/ here.\n\n## When to Use', /docs\/decisions\//],
   ['a fixed runbook folder', 'skills/observability-and-instrumentation/SKILL.md', '## When to Use', 'Use docs/runbooks/ here.\n\n## When to Use', /docs\/runbooks\//],
-  ['a fixed constraints location', '.claude/commands/constraints.md', 'the constraints record** at', 'CONSTRAINTS.md** at the repo root, not', /CONSTRAINTS\.md/],
-  ['a fixed path in an agent', 'agents/verifier.md', '## Inputs', 'Read docs/plans/x.md.\n\n## Inputs', /agents\/verifier\.md: names the project path/],
-  ['a command that hides its stage', '.gemini/commands/test.toml', '**Build**', 'Build', /does not state its stage/],
-  ['a review in the current session', 'commands/review.toml', 'agent in a fresh context', 'skill here', /must start the 'code-reviewer' agent/],
-  ['a verifier command that allows hints', '.claude/commands/verify.md', 'Do not open the code', 'Open the code', /must keep the brief free of hints/],
-  ['a brief without the hint rule', 'commands/verify.toml', 'Do not add what to look for', 'Add what to look for', /must keep the brief free of hints/],
-  ['a brief with a field for hints', '.gemini/commands/review.toml', '   Base: <revision>', '   Suspected defects: <list>\n   Base: <revision>', /unexpected field 'Suspected defects'/],
-  ['a build loop that passes hints', '.claude/commands/build.md', 'any hint about what to check', 'nothing else', /must keep the brief free of hints/],
-  ['an independent agent without a mapped skill', 'lifecycle.json', '"verifier": "independent-verification"', '"test-engineer": "test-driven-development"', /'verifier' has no skill to preload/],
-  ['a reviewer without its skill', 'agents/code-reviewer.md', 'skills: code-review-and-quality', 'color: blue', /must preload 'code-review-and-quality'/],
-  ['a verifier that can edit', 'agents/verifier.md', 'disallowedTools: Edit, Write', 'disallowedTools: Write', /must disallow Edit/],
+  ['a fixed constraints location', 'skills/constraint-driven-development/SKILL.md', '## When to Use', 'Save CONSTRAINTS.md at the repo root.\n\n## When to Use', /CONSTRAINTS\.md/],
+  ['a fixed path in a role', 'references/role-verifier.md', '## Inputs', 'Read docs/plans/x.md.\n\n## Inputs', /role-verifier\.md: names the project path/],
+  ['a stage without a starting procedure', 'skills/shipping-and-launch/SKILL.md', '## Start This Stage', '## Other', /missing '## Start This Stage'/],
+  ['a stage that hides its name', 'skills/incremental-implementation/SKILL.md', '**Build**', 'Build', /does not state its stage/],
+  ['a stage that ignores the profile', 'skills/planning-and-task-breakdown/SKILL.md', 'Read `factory.json`', 'Read the profile', /does not read the project profile/],
+  ['a review in the current session', 'skills/code-review-and-quality/SKILL.md', 'in a fresh context', 'here', /must start the 'code-reviewer' role/],
+  ['a verification that allows hints', 'skills/independent-verification/SKILL.md', 'Do not open the code', 'Open the code', /must keep the brief free of hints/],
+  ['a brief without the hint rule', 'skills/independent-verification/SKILL.md', 'Do not add what to look for', 'Add what to look for', /must keep the brief free of hints/],
+  ['a brief with a field for hints', 'skills/code-review-and-quality/SKILL.md', '   Base: <revision>', '   Suspected defects: <list>\n   Base: <revision>', /unexpected field 'Suspected defects'/],
+  ['a stage without a brief', 'skills/independent-verification/SKILL.md', '```text', '```', /has no brief/],
+  ['a build loop that passes hints', 'skills/incremental-implementation/SKILL.md', 'any hint about what to check', 'nothing else', /must keep the brief free of hints/],
+  ['a role without its skill', 'references/role-test-engineer.md', '`test-driven-development` skill', 'usual process', /must follow the 'test-driven-development' skill/],
+  ['a verifier that can edit', 'references/role-verifier.md', 'including through shell commands', 'if possible', /must forbid changing the candidate/],
+  ['a verifier that may report and repair', 'lifecycle.json', '"skill": "independent-verification", "reportOnly": true', '"skill": "independent-verification", "reportOnly": false', /needs a report-only role/],
+  ['a host folder in a skill', 'skills/idea-refine/SKILL.md', '## When to Use', 'Save it in .claude/skills.\n\n## When to Use', /depends on one host \('\.claude'\)/],
+  ['a host tool in a skill', 'skills/idea-refine/SKILL.md', '## When to Use', 'Call AskUserQuestion.\n\n## When to Use', /depends on one host \('AskUserQuestion'\)/],
+  ['a host command in a reference', 'references/definition-of-done.md', '\n## ', '\nRun `/verify` first.\n\n## ', /depends on one host \('`\/verify'\)/],
+  ['a host field in a skill', 'skills/idea-refine/SKILL.md', 'name: idea-refine', 'name: idea-refine\nuser-invocable: true', /'user-invocable' is not a portable/],
 ];
 for (const [name, file, from, to, expected] of BREAKS) {
   test(`rejects ${name}`, (t) => {
@@ -56,17 +63,26 @@ for (const [name, file, from, to, expected] of BREAKS) {
   });
 }
 
-test('rejects a skill or command without a stage', (t) => {
+for (const name of ['.claude', '.gemini', '.codex-plugin', 'commands', 'agents', 'hooks']) {
+  test(`rejects the host folder ${name}`, (t) => {
+    const dir = copyPack(t);
+    fs.mkdirSync(path.join(dir, name));
+    assert.ok(validate(dir).some((e) => e.startsWith(`${name}/: belongs to specific hosts`)));
+  });
+}
+
+test('rejects a skill, role or stage without an owner', (t) => {
   const dir = copyPack(t);
   const file = path.join(dir, 'lifecycle.json');
   const lifecycle = JSON.parse(fs.readFileSync(file, 'utf8'));
   delete lifecycle.skills['idea-refine'];
-  delete lifecycle.commands.verify;
+  delete lifecycle.roles['test-engineer'];
+  lifecycle.stages[3].skill = 'idea-refine';
   fs.writeFileSync(file, JSON.stringify(lifecycle));
   const errors = validate(dir).join('\n');
   assert.match(errors, /skill 'idea-refine' has no stage/);
-  assert.match(errors, /command 'verify' has no stage/);
-  assert.match(errors, /stage 'Verify' has no command/);
+  assert.match(errors, /role 'test-engineer' is not declared/);
+  assert.match(errors, /stage 'Verify' has no main skill/);
 });
 
 const PROFILE = {

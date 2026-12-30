@@ -4,7 +4,6 @@ const fs = require('fs');
 const path = require('path');
 const { createHash, randomUUID } = require('crypto');
 const { isDeepStrictEqual } = require('util');
-const { execFileSync } = require('child_process');
 
 function digest(value) {
   return createHash('sha256').update(JSON.stringify(value)).digest('hex');
@@ -13,14 +12,6 @@ function digest(value) {
 function writeJson(file, value) {
   // Never overwrite evidence or another attempt, even in concurrent runs.
   fs.writeFileSync(file, JSON.stringify(value, null, 2) + '\n', { flag: 'wx', mode: 0o600 });
-}
-
-function claudeVersion() {
-  try {
-    return execFileSync('claude', ['--version'], { encoding: 'utf8', timeout: 10000 }).trim();
-  } catch {
-    return null;
-  }
 }
 
 function sha256(bytes) {
@@ -100,19 +91,18 @@ function loadReplay(file, rubricFile) {
   return { record, ev };
 }
 
-function gradeRecorded(file, record, ev, model, historical, grade) {
+function gradeRecorded(file, record, ev, agent, historical, grade) {
   const attempt = {
     record_sha256: record.sha256,
     historical,
     rubric: ev,
-    requested_model: model || null,
-    grader_model: 'unknown',
-    claude_version: claudeVersion(),
+    requested_model: agent.model || null,
+    grader_command: agent.graderCommand,
     timestamp: new Date().toISOString(),
   };
   let outcome;
   try {
-    outcome = grade(record.evidence.trace, ev, model);
+    outcome = grade(record.evidence.trace, ev, agent);
     Object.assign(attempt, { status: outcome.grading ? 'graded' : outcome.graderError ? 'error' : 'invalid', ...outcome });
     // Same shape as when a grader failure threw: the message lives in `error`.
     if (outcome.graderError) attempt.error = outcome.graderError.trim();
@@ -127,12 +117,13 @@ function gradeRecorded(file, record, ev, model, historical, grade) {
   return outcome;
 }
 
-function runRegrade(file, rubricFile, { dryRun, model }, grade) {
+function runRegrade(file, rubricFile, { dryRun, agent }, grade) {
   const { record, ev } = loadReplay(file, rubricFile);
   console.log(`Historical regrade: ${record.evidence.skill_name} eval ${ev.id}; no executor run.`);
   console.log(`Grading the saved trace; the original run staged ${record.evidence.staged.length} file(s), listed in the record. This is not a fresh skill test.`);
   if (dryRun) return 0;
-  const { grading, gradingError } = gradeRecorded(file, record, ev, model, true, grade);
+  if (!agent.graderCommand) throw new Error('Regrading needs an agent. Pass --grader-command or --agent-command (see evals/README.md)');
+  const { grading, gradingError } = gradeRecorded(file, record, ev, agent, true, grade);
   if (!grading) {
     console.error(`${gradingError}; raw output saved in the grading attempt.`);
     return 1;
@@ -141,4 +132,4 @@ function runRegrade(file, rubricFile, { dryRun, model }, grade) {
   return grading.summary.failed ? 1 : 0;
 }
 
-module.exports = { saveRecord, gradeRecorded, runRegrade, claudeVersion, validateEval, listStaged };
+module.exports = { saveRecord, gradeRecorded, runRegrade, validateEval, listStaged };

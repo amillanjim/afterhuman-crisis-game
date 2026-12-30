@@ -660,56 +660,26 @@ function lintSkillLayout(skillDir) {
 }
 
 /**
- * Lint a persona file (agents/<name>.md) against the three rules docs/agents.md
- * states for them: frontmatter in the same format as a skill, with `name`
- * equal to the file stem (the name is the `subagent_type` commands spawn) and
- * a `description`; and a closing `## Composition` section. Headings inside
- * fenced blocks are ignored, so an example after Composition does not count as
- * a later section. Pure: no filesystem access. Returns { errors }.
+ * Lint a role file (references/role-<name>.md). A role is plain Markdown that
+ * any agent can read, so it has no frontmatter: hosts define different fields
+ * for their own agents. It starts with a title and ends with a
+ * `## Composition` section that says when to use it. Headings inside fenced
+ * blocks are ignored. Pure: no filesystem access. Returns { errors }.
  */
-function lintPersonaContent(stem, content) {
+function lintRoleContent(content) {
   const errors = [];
+  if (/^---\r?\n/.test(content)) errors.push('Role files have no frontmatter, because each host defines its own fields');
+  const prose = stripFencedCodeBlocks(content);
+  if (!/^# +\S/m.test(prose)) errors.push('Missing a "# " title');
 
-  const fm = parseFrontmatter(content);
-  if (!fm) {
-    errors.push('Missing or malformed YAML frontmatter (expected --- block at top of file)');
-    return { errors };
-  }
-  errors.push(...frontmatterYamlErrors(content));
-
-  if (!fm.name) {
-    errors.push("Frontmatter missing required field: 'name'");
-  } else if (fm.name !== stem) {
-    errors.push(`Frontmatter name '${fm.name}' does not match file name '${stem}' (the name is the subagent_type commands spawn)`);
-  }
-  if (!fm.description) {
-    errors.push("Frontmatter missing required field: 'description'");
-  }
-
-  const headings = [...stripFencedCodeBlocks(content).matchAll(/^## +(.+?)\s*$/gm)].map(m => m[1]);
+  const headings = [...prose.matchAll(/^## +(.+?)\s*$/gm)].map(m => m[1]);
   const compositionAt = headings.findIndex(h => /^Composition$/i.test(h));
   if (compositionAt === -1) {
-    errors.push('Missing "## Composition" section (docs/agents.md: every persona file ends with a Composition block)');
+    errors.push('Missing "## Composition" section (when to use the role and which skill starts it)');
   } else if (compositionAt !== headings.length - 1) {
     errors.push(`"## Composition" must be the last section, but "## ${headings[headings.length - 1]}" follows it`);
   }
-
   return { errors };
-}
-
-/**
- * Lint a persona by file name: reads agents/<file>, then delegates to
- * lintPersonaContent. Returns { errors }.
- */
-function lintPersona(fileName, agentsDir) {
-  const stem = fileName.replace(/\.md$/, '');
-  let content;
-  try {
-    content = fs.readFileSync(path.join(agentsDir, fileName), 'utf8');
-  } catch (err) {
-    return { errors: [`Unreadable persona file: ${err.message}`] };
-  }
-  return lintPersonaContent(stem, content);
 }
 
 /**
@@ -751,6 +721,5 @@ module.exports = {
   lintSkillContent,
   lintSkillLayout,
   lintSkill,
-  lintPersonaContent,
-  lintPersona,
+  lintRoleContent,
 };

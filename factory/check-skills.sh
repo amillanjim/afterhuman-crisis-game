@@ -4,10 +4,7 @@ set -uo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/agent-skills" || exit 1
 
-# Without jq the hook tests skip cases and still pass.
-for tool in node jq; do
-  command -v "$tool" >/dev/null || { echo "error: $tool is required" >&2; exit 1; }
-done
+command -v node >/dev/null || { echo "error: node is required" >&2; exit 1; }
 
 logs="$(mktemp -d)"
 trap 'rm -rf "$logs"' EXIT
@@ -23,16 +20,15 @@ start() {
   pids+=("$!")
 }
 
-for script in validate-skills validate-versions validate-reference-links validate-commands validate-artifact-paths; do
+for script in validate-skills validate-reference-links validate-artifact-paths; do
   start "$script" node "scripts/$script.js"
 done
 start validate-lifecycle node scripts/validate-lifecycle.js --profile ../../factory.json
 start shared-references node scripts/sync-shared-references.js --check
 start routing-evals node scripts/run-evals.js --min-rank1 95
 start unit-tests node --test scripts/*-test.js scripts/lib/*-test.js
-for test in hooks/*-test.sh; do
-  start "$(basename "$test" .sh)" bash "$test"
-done
+# Agents look for skills here. On a clone without symbolic links this is a text file.
+start skills-folder test ../../.agents/skills/using-agent-skills/SKILL.md -ef skills/using-agent-skills/SKILL.md
 
 failed=0
 for i in "${!pids[@]}"; do

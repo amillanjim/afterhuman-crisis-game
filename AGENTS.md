@@ -8,7 +8,7 @@ The [naming rules in CONTRIBUTING.md](CONTRIBUTING.md) are mandatory. Before cre
 
 Start with these instructions at the trusted base revision. Reuse context already loaded for the same revision.
 
-Work moves through the [six lifecycle stages](factory/WORKFLOW.md). Find the stage and your role for the assigned Task, then use the matching [factory skill](factory/SKILLS.md). [factory.json](factory.json) gives the skills this project's paths and approval authority. These instructions and accepted ADRs take precedence over a skill.
+Work moves through the [six lifecycle stages](factory/WORKFLOW.md). Find the stage and your role for the assigned Task, then use the matching [factory skill](factory/SKILLS.md). If your host does not list the skills, open them from `factory/agent-skills/skills/`, starting with `using-agent-skills`. [factory.json](factory.json) gives the skills this project's paths and approval authority. These instructions and accepted ADRs take precedence over a skill.
 
 1. **Task.** Read the assignment and its pinned issue or Spec, if any. For a shared Spec, start with the outcome, scope and linked criteria. Include any cross-cutting requirements. A self-contained Task can supply its own criteria.
 2. **Scope.** Identify allowed paths, constraints, dependencies, owner and independent reviewer. Read applicable `AGENTS.md` files at the trusted base from the repository root down to each affected directory. Identify affected domains, public interfaces and consumers.

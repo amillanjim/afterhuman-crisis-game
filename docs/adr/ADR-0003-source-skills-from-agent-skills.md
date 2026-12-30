@@ -4,8 +4,8 @@ title: "Base factory skills on agent-skills"
 status: proposed
 date: "2026-12-29"
 contexts: ["Factory"]
-scope: ["factory/agent-skills/**", "factory/check-skills.sh", "factory/SKILLS.md", ".claude/skills/**"]
-decision: "Copy the skills, evals, tests and hooks from addyosmani/agent-skills into the factory and maintain them here."
+scope: ["factory/agent-skills/**", "factory/check-skills.sh", "factory/SKILLS.md", ".agents/skills"]
+decision: "Copy the skills, evals and tests from addyosmani/agent-skills into the factory and maintain them here."
 rules:
   - id: R1
     must: "Record the upstream commit and summarize local changes in factory/SKILLS.md."
@@ -16,7 +16,7 @@ rules:
   - id: R4
     must: "Apply project rules when they differ from a skill's default."
   - id: R5
-    must_not: "Enable a hook without a separate reviewed change that states its effects."
+    must_not: "Add automation that runs without being asked, such as a hook, without a separate reviewed change that states its effects."
 contracts: []
 verification:
   - rule_ids: [R1, R3]
@@ -26,7 +26,7 @@ verification:
   - rule_ids: [R4]
     check: "Review procedure: compare produced paths and commits with factory.json and the precedence rules in factory/SKILLS.md."
   - rule_ids: [R5]
-    check: "Review procedure: search agent settings and plugin manifests for hook entries and find the PR that enabled each one."
+    check: "Review procedure: search agent settings for hook entries and find the PR that enabled each one."
 references: ["factory/SKILLS.md", "https://github.com/addyosmani/agent-skills/tree/702dac3bb2282d8c88c003acb15070e21331cd08"]
 supersedes: []
 superseded_by: null
@@ -42,7 +42,7 @@ The factory needs to adapt these skills. For example, upstream saves Specs in a 
 
 A Git submodule was the closest alternative. It makes upstream updates easier but leaves only a reference in this repository, needs an extra step in every clone and requires a fork for any adaptation. Installing the plugin from its marketplace has the same limits on adaptation.
 
-Claude Code loads the folder through a link in `.claude/skills/`, so there is one copy of each skill.
+Agents find the skills through the link `.agents/skills`, so there is one copy of each skill. [ADR-0011](ADR-0011-keep-the-factory-agent-neutral.md) explains why the upstream commands, agent definitions and hooks are not kept.
 
 ## Consequences
 

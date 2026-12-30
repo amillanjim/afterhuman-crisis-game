@@ -33,6 +33,14 @@ Read [the lifecycle contract](references/shared/lifecycle-contract.md) for proje
 
 As a Reviewer, use this skill to find and report problems with their owning stage. Do not change the candidate. As a Builder, implement the fix and return the new candidate to Verify.
 
+## Audit a Web Candidate
+
+Use this in Review, for products with the `web-ui` capability. It does not fit libraries, command-line tools or server code without a browser interface. Report findings without fixing them.
+
+1. Choose the mode. **Deep** needs measured data: a Lighthouse, PageSpeed Insights or CrUX result, a performance trace, or a live URL with browser tools that can record one. Otherwise use **Quick**, which scans the source and labels every finding `potential impact`.
+2. Start the [web performance auditor](references/shared/role-web-performance-auditor.md) in a fresh context, as a separate agent or a new session. Give it the absolute paths to that role file and this one, the files or diff under review, artifact paths, the URL or page, and the expected mode. Leave out your own findings and hints about what to look for.
+3. Return the full report and record it with the Review evidence. A Lighthouse audit from Chrome DevTools MCP covers accessibility, SEO and best practices but not performance, so record a performance trace for that.
+
 ## Core Web Vitals Targets
 
 These targets apply to products with the `web-ui` capability. For other products, use the budget in the Spec or constraints record, such as frame time, memory, load time or latency.

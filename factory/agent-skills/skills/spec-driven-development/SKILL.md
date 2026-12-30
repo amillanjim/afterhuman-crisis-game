@@ -31,6 +31,18 @@ Read [the lifecycle contract](references/shared/lifecycle-contract.md) for proje
 
 **When NOT to use:** Single-line fixes, typo corrections, or changes where requirements are unambiguous and self-contained.
 
+## Start This Stage
+
+This skill opens the **Define** stage. Read `factory.json` and the project instructions first, following the lifecycle contract.
+
+1. **Settle the intent.** If the user, goal or success is unclear, use `interview-me`. If the goal is clear but the direction is open, use `idea-refine`. Continue once one direction is confirmed.
+2. **Choose the record.** For new behavior, write a Spec. For a change to behavior that a Spec already covers, write a delta and leave the original intact. For a small change, write the criteria in its Task instead.
+3. **Split large requests.** If the request holds several independently testable capabilities, propose a capability map and get it approved before writing a Spec for each one.
+4. **Write the Spec** at the profile's `spec` path, using its template. Give every criterion an ID and a way to check it. Cover what must not change and what is out of scope.
+5. **Check the quality bar.** If the project has no constraints record and the Spec needs one, recommend `constraint-driven-development`.
+
+Finish with a summary, the open questions and the approval needed. Stop there. Plan begins by settling and approving the Spec, before any work is divided into Tasks.
+
 ## The Gated Workflow
 
 Spec-driven development has four phases, preceded by a scope check (Phase 0) that activates only when one request bundles several independently testable capabilities. Do not advance to the next phase until the current one is validated.

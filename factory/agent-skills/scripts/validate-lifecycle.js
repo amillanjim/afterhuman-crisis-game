@@ -2,10 +2,13 @@
 /**
  * validate-lifecycle.js
  *
- * Checks that every skill, command and agent fits the lifecycle in
- * lifecycle.json: one declared role per skill, routes that match the stage,
- * independent verification and review, reviewers without editing tools, and no
- * known project paths in skills, commands or agents.
+ * Checks that every skill and role fits the lifecycle in lifecycle.json: one
+ * declared role per skill, a starting procedure for each stage, independent
+ * verification and review, reviewers that never change the candidate, and no
+ * known project paths.
+ *
+ * It also keeps the pack agent-neutral. The same files must work in any coding
+ * agent, so nothing may depend on one host's folders, tools or commands.
  *
  * With --profile <file>, it also checks a project's factory.json.
  *
@@ -19,29 +22,25 @@
 const fs = require('fs');
 const path = require('path');
 
-const EDIT_TOOLS = ['Edit', 'Write', 'NotebookEdit'];
 const ARTIFACTS = ['idea', 'spec', 'plan', 'task', 'decision', 'constraints'];
 const AUTHORITIES = ['spec', 'plan', 'merge', 'release'];
 const CAPABILITY_RE = /^[a-z][a-z0-9-]*$/;
 // Locations that belong to a project. Skills read them from its profile.
 const FIXED_PATH_RE =
   /(?:docs\/(?:ideas|intent|decisions|specs|adr|plans|runbooks)\/(?!\*)|factory\/tasks\/|CONSTRAINTS\.md\W{1,3}(?:at|in) the (?:repo(?:sitory)?|project) root|tasks\/(?:plan|todo)\.md|\bSPEC(?:-[^\s`]+)?\.md)/g;
-const COMMAND_SURFACES = [
-  ['.claude/commands', '.md'],
-  ['.gemini/commands', '.toml'],
-  ['commands', '.toml'],
-];
 // A brief points to records. Any other field could carry a hint.
-const BRIEF_FIELDS = ['Repository', 'Task', 'Spec', 'Approved plan entry', 'Rules', 'Checks', 'Verify report', 'Base', 'Candidate'];
+const BRIEF_FIELDS = ['Role', 'Skill', 'Repository', 'Task', 'Spec', 'Approved plan entry', 'Rules', 'Checks', 'Verify report', 'Base', 'Candidate'];
 const NO_HINTS = ['Do not open the code', 'Send only this brief', 'Do not add what to look for'];
-const TOML_NAMES = { plan: 'planning' };
+const START = 'Start This Stage';
+// Fields that the Agent Skills format defines. Hosts add their own, which others ignore.
+const PORTABLE_FIELDS = ['name', 'description', 'license', 'compatibility', 'metadata', 'allowed-tools'];
+// Folders, tools, settings and commands that exist in one host only.
+const HOST_RE =
+  /\.(?:claude|codex|gemini|cursor|opencode)\b|\bClaude Code\b|\bCodex CLI\b|\bGemini CLI\b|\bsubagent_type\b|\bdisallowedTools\b|\$ARGUMENTS\b|\bAskUserQuestion\b|\bTodoWrite\b|\bAgent Teams\b|\bAgent tool\b|`\/(?:[a-z-]+:)?(?:spec|constraints|plan|build|test|code-simplify|verify|review|a11y|webperf|ship)\b/g;
+// Folders that a host reads by name. The pack has one source for every host.
+const HOST_DIRS = ['commands', 'agents', 'hooks'];
 
 const read = (file) => fs.readFileSync(file, 'utf8');
-const stems = (dir, ext) =>
-  fs.existsSync(dir)
-    ? fs.readdirSync(dir).filter((f) => f.endsWith(ext)).map((f) => f.slice(0, -ext.length)).sort()
-    : [];
-
 function section(text, heading) {
   const start = text.indexOf(`\n## ${heading}\n`);
   if (start < 0) return null;
@@ -58,6 +57,20 @@ function fixedPaths(errors, file, text) {
   for (const match of text.match(FIXED_PATH_RE) || []) {
     errors.push(`${file}: names the project path '${match}'. Read it from the project profile`);
   }
+}
+
+function hostTerms(errors, file, text) {
+  for (const match of new Set(text.match(HOST_RE) || [])) {
+    errors.push(`${file}: depends on one host ('${match}'). Describe the action so that any agent can do it`);
+  }
+}
+
+function textFiles(dir) {
+  if (!fs.existsSync(dir)) return [];
+  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const file = path.join(dir, entry.name);
+    return entry.isDirectory() ? textFiles(file) : [file];
+  });
 }
 
 function validate(root) {
@@ -80,6 +93,9 @@ function validate(root) {
     const file = `skills/${name}/SKILL.md`;
     const text = read(path.join(root, file));
     fixedPaths(errors, file, text);
+    for (const [, field] of text.split('\n---')[0].matchAll(/^([A-Za-z][\w-]*):/gm)) {
+      if (!PORTABLE_FIELDS.includes(field)) errors.push(`${file}: '${field}' is not a portable frontmatter field`);
+    }
     const entry = lifecycle.skills[name];
     if (!entry) continue;
     knownStages(`skill '${name}'`, entry.stages);
@@ -106,64 +122,65 @@ function validate(root) {
     }
   }
 
-  // Commands
-  for (const { name, command } of lifecycle.stages) {
-    if (!(lifecycle.commands[command] || []).includes(name)) {
-      errors.push(`lifecycle.json: stage '${name}' has no command that covers it`);
+  // Stages
+  for (const { name, skill, role } of lifecycle.stages) {
+    if (!(lifecycle.skills[skill]?.stages || []).includes(name)) {
+      errors.push(`lifecycle.json: stage '${name}' has no main skill that covers it`);
     }
-  }
-  for (const [name, stages] of Object.entries(lifecycle.commands)) knownStages(`command '${name}'`, stages);
-  for (const [dir, ext] of COMMAND_SURFACES) {
-    const nameOf = (command) => (ext === '.toml' && TOML_NAMES[command]) || command;
-    compareNames(errors, `${dir} command`, Object.keys(lifecycle.commands).map(nameOf), stems(path.join(root, dir), ext));
-    for (const [command, stages] of Object.entries(lifecycle.commands)) {
-      const file = `${dir}/${nameOf(command)}${ext}`;
-      if (!fs.existsSync(path.join(root, file))) continue;
-      const text = read(path.join(root, file));
-      fixedPaths(errors, file, text);
-      if (!text.includes(`**${stages[0]}**`)) errors.push(`${file}: does not state its stage (${stages[0]})`);
-      if (!text.includes('factory.json')) errors.push(`${file}: does not read the project profile`);
-      const agent = lifecycle.independentCommands[command];
-      if (agent && !(text.includes(`\`${agent}\` agent in a fresh context`))) {
-        errors.push(`${file}: must start the '${agent}' agent in a fresh context`);
-      }
-      if (agent && !NO_HINTS.every((phrase) => text.includes(phrase))) {
-        errors.push(`${file}: must keep the brief free of hints`);
-      }
-      const brief = agent && (text.match(/```text\n([\s\S]*?)```/) || ['', ''])[1];
-      for (const [, field] of (brief || '').matchAll(/^ *([A-Z][^:\n]*):/gm)) {
-        if (!BRIEF_FIELDS.includes(field)) errors.push(`${file}: the brief has an unexpected field '${field}'`);
-      }
-      if (command === 'build' && !text.includes('any hint about what to check')) {
-        errors.push(`${file}: must keep the brief free of hints`);
-      }
+    const file = `skills/${skill}/SKILL.md`;
+    if (!skills.includes(skill)) continue;
+    const start = section(read(path.join(root, file)), START);
+    if (!start) {
+      errors.push(`${file}: missing '## ${START}'`);
+      continue;
+    }
+    if (!start.includes(`**${name}**`)) errors.push(`${file}: '${START}' does not state its stage (${name})`);
+    if (!start.includes('factory.json')) errors.push(`${file}: '${START}' does not read the project profile`);
+    if (name === 'Build' && !start.includes('any hint about what to check')) {
+      errors.push(`${file}: must keep the brief free of hints`);
+    }
+    if (!['Verify', 'Review'].includes(name)) continue;
+    // These stages need an agent that did not build the candidate.
+    if (!lifecycle.roles[role]?.reportOnly) errors.push(`lifecycle.json: stage '${name}' needs a report-only role`);
+    if (!start.includes(`references/shared/role-${role}.md`) || !start.includes('in a fresh context')) {
+      errors.push(`${file}: must start the '${role}' role in a fresh context`);
+    }
+    if (!NO_HINTS.every((phrase) => start.includes(phrase))) errors.push(`${file}: must keep the brief free of hints`);
+    const brief = (start.match(/```text\n([\s\S]*?)```/) || ['', ''])[1];
+    if (!brief) errors.push(`${file}: '${START}' has no brief`);
+    for (const [, field] of brief.matchAll(/^ *([A-Z][^:\n]*):/gm)) {
+      if (!BRIEF_FIELDS.includes(field)) errors.push(`${file}: the brief has an unexpected field '${field}'`);
     }
   }
 
-  // Agents
-  const agents = stems(path.join(root, 'agents'), '.md');
-  for (const agent of Object.values(lifecycle.independentCommands)) {
-    if (!lifecycle.agentSkills?.[agent]) errors.push(`lifecycle.json: agent '${agent}' has no skill to preload`);
-  }
-  for (const [agent, skill] of Object.entries(lifecycle.agentSkills || {})) {
-    const file = path.join(root, 'agents', `${agent}.md`);
-    if (!skills.includes(skill)) errors.push(`lifecycle.json: agent skill '${skill}' does not exist`);
-    if (!fs.existsSync(file) || !read(file).split('\n---\n')[0].split('\n').includes(`skills: ${skill}`)) {
-      errors.push(`agents/${agent}.md: must preload '${skill}'`);
-    }
-  }
-  for (const agent of agents) fixedPaths(errors, `agents/${agent}.md`, read(path.join(root, 'agents', `${agent}.md`)));
-  for (const agent of new Set([...lifecycle.reportOnlyAgents, ...Object.values(lifecycle.independentCommands)])) {
-    if (!agents.includes(agent)) {
-      errors.push(`lifecycle.json: agent '${agent}' does not exist`);
+  // Roles
+  const referencesDir = path.join(root, 'references');
+  const roles = fs.readdirSync(referencesDir)
+    .map((f) => (f.match(/^role-(.+)\.md$/) || [])[1]).filter(Boolean).sort();
+  for (const name of roles) if (!lifecycle.roles[name]) errors.push(`lifecycle.json: role '${name}' is not declared`);
+  for (const [name, { skill, reportOnly }] of Object.entries(lifecycle.roles)) {
+    const file = `references/role-${name}.md`;
+    if (!skills.includes(skill)) errors.push(`lifecycle.json: role skill '${skill}' does not exist`);
+    if (!roles.includes(name)) {
+      errors.push(`lifecycle.json: role '${name}' does not exist`);
       continue;
     }
-    if (!lifecycle.reportOnlyAgents.includes(agent)) errors.push(`lifecycle.json: '${agent}' must be report-only`);
-    const text = read(path.join(root, 'agents', `${agent}.md`));
-    const denied = (text.split('\n---\n')[0].match(/^disallowedTools: (.*)$/m) || ['', ''])[1].split(',').map((t) => t.trim());
-    for (const tool of EDIT_TOOLS) {
-      if (!denied.includes(tool)) errors.push(`agents/${agent}.md: must disallow ${tool}`);
+    const text = read(path.join(root, file));
+    fixedPaths(errors, file, text);
+    if (!text.includes(`\`${skill}\` skill`)) errors.push(`${file}: must follow the '${skill}' skill`);
+    if (reportOnly && !/Never (?:change|edit)[^.\n]*candidate[^.\n]*, including through shell commands/.test(text)) {
+      errors.push(`${file}: must forbid changing the candidate`);
     }
+  }
+
+  // Agent neutrality
+  for (const entry of fs.readdirSync(root, { withFileTypes: true })) {
+    if (entry.isDirectory() && (entry.name.startsWith('.') || HOST_DIRS.includes(entry.name))) {
+      errors.push(`${entry.name}/: belongs to specific hosts. Put the content in a skill or a reference`);
+    }
+  }
+  for (const file of [...textFiles(skillsDir), ...textFiles(referencesDir)]) {
+    hostTerms(errors, path.relative(root, file).split(path.sep).join('/'), read(file));
   }
   return errors;
 }

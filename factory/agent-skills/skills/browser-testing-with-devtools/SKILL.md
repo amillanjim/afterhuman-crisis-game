@@ -37,7 +37,7 @@ Read [the lifecycle contract](references/shared/lifecycle-contract.md) for proje
 
 ### Installation
 
-Add the following to your project's `.mcp.json` or Claude Code settings:
+Add this server to your agent's MCP configuration. The file and format depend on the host:
 
 ```json
 {

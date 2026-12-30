@@ -29,6 +29,56 @@ Read [the lifecycle contract](references/shared/lifecycle-contract.md) for proje
 - Opening a beta or early access program
 - Any deployment that carries risk (all of them)
 
+## Start This Stage
+
+This skill opens the **Ship** stage. Read `factory.json` and the project instructions first, following the lifecycle contract. It prepares a release recommendation. The authority named in the profile decides whether to release.
+
+### Phase A: Check the evidence
+
+Confirm that Verify and Review passed for this exact candidate and that no Critical or Required finding is open. If evidence is missing or stale, return to the stage that produces it.
+
+If this session built the candidate, use a new session for this stage. If that is impossible, report `BLOCKED`.
+
+### Phase B: Run the release checks
+
+Start one agent for each role in a fresh context, in parallel if your host can. Without separate agents, use a new session for each role. Give each one the absolute path to its role file.
+
+1. [Code reviewer](references/shared/role-code-reviewer.md) — Look for release risks across the whole candidate, including changes that were reviewed separately.
+2. [Security auditor](references/shared/role-security-auditor.md) — Check vulnerabilities, secrets, permissions and dependencies.
+3. [Test engineer](references/shared/role-test-engineer.md) — Report coverage gaps in normal, boundary, failure and recovery cases. Ask for a report only, with no edits.
+
+Give each one the candidate revision, Spec and evidence, without your own findings or hints. Specialists do not start other specialists. Skip this phase only when Review already covered the same revision with all three, or when the change touches 2 files or fewer, has fewer than 50 changed lines, and does not touch authentication, permissions, payments, data access or configuration.
+
+### Phase C: Prepare the recommendation
+
+Combine the reports without lowering any severity. Accessibility problems that block a task are also release blockers when the product has a `web-ui`. Check the items below that apply to this product, including configuration, migrations, monitoring, documentation and rollback.
+
+```markdown
+## Release Recommendation: GO | NO-GO
+
+- Candidate:
+- Authority required:
+
+### Blockers
+- [Source, finding, file:line and owning stage]
+
+### Accepted risks
+- [Risk, mitigation and who accepted it]
+
+### Rollback plan
+- Trigger conditions:
+- Rollback procedure:
+- Recovery time objective:
+
+### Specialist reports
+```
+
+A Critical or High finding from a specialist counts as Critical or Required here. Recommend `NO-GO` while one is open or the rollback plan is missing. Only the release authority can accept a risk.
+
+### Phase D: Stop for authorization
+
+Present the recommendation and stop. Tag, publish or deploy only after the release authority approves this candidate. Then follow the approved steps, watch the agreed signals and record the result. If a trigger condition occurs, roll back and return the failure to the stage that owns it.
+
 ## The Pre-Launch Checklist
 
 Start from a candidate that passed Verify and Review. Apply the items that fit the product's capabilities and record why the others do not apply. The checklist produces a recommendation. The release authority in the profile decides, and nobody deploys before that decision.

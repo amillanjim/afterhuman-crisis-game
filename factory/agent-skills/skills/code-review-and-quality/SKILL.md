@@ -31,6 +31,43 @@ Read [the lifecycle contract](references/shared/lifecycle-contract.md) for proje
 - When refactoring existing code
 - After any bug fix (review both the fix and the regression test)
 
+## Start This Stage
+
+This skill covers the **Review** stage and has two parts. If you received the brief below, you are the Reviewer: go to [The Five-Axis Review](#the-five-axis-review). Otherwise you are starting the stage: follow these steps and leave the judgment to the Reviewer.
+
+Read `factory.json` and the project instructions first, following the lifecycle contract. For a review outside the lifecycle, such as a diff that the user pasted, go straight to the review.
+
+1. **Check that the candidate is ready.** Do not open the code, the diff or the tests in this session. Find the Verify report for this exact revision. If it is missing, failed or belongs to another revision, return the candidate to Verify.
+2. **Start the Reviewer in a fresh context.** Use a separate agent if your host can start one, or a new session that did not contribute to the candidate. If neither is possible, report `BLOCKED`. When the host offers a mode without file editing that can still run the checks, use it.
+   Send only this brief, with the placeholders filled in:
+
+   ```text
+   Review this candidate.
+   Role: <absolute path to the role file>
+   Skill: <absolute path to this SKILL.md>
+   Repository: <path>
+   Task: <path or link>
+   Spec: <path or link and revision, or "in the Task">
+   Approved plan entry: <location in the base revision or approving pull request, or "none">
+   Rules: <instruction files and accepted decisions that apply>
+   Verify report: <link or full text>
+   Base: <revision>
+   Candidate: <revision>
+   ```
+
+   Point to the records instead of summarizing them. Do not add what to look for, suspected defects, test gaps, results or opinions, because hints make the judgment less independent. Leave out what the Builder claims.
+3. **Add a specialist when the change needs one.** Decide from the Task and the list of changed paths. Send the same brief with the specialist's role file, and run them in parallel if you can.
+
+   | Role | Start it when | Baseline |
+   |---|---|---|
+   | [Code reviewer](references/shared/role-code-reviewer.md) | Always | This skill |
+   | [Security auditor](references/shared/role-security-auditor.md) | The change touches untrusted input, secrets, permissions or dependencies | [Checklist](references/shared/security-checklist.md) |
+   | [Accessibility auditor](references/shared/role-accessibility-auditor.md) | A `web-ui` product changes its interface | [Checklist](references/shared/accessibility-checklist.md) |
+   | [Web performance auditor](references/shared/role-web-performance-auditor.md) | A `web-ui` product changes its interface | [Checklist](references/shared/performance-checklist.md) |
+
+4. **Confirm that the candidate did not change.** Compare the revision and `git status --porcelain` from before and after.
+5. **Report the verdict and do not change the candidate.** Critical and Required findings block approval, and a Critical or High finding from a specialist counts as one. Name the stage that owns each finding. Approval does not authorize a merge or release.
+
 ## The Five-Axis Review
 
 Every review evaluates code across these dimensions:

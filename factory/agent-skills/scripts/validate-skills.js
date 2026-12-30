@@ -2,9 +2,8 @@
 /**
  * validate-skills.js
  *
- * CLI that validates every skill in skills/ against the rules in
- * docs/skill-anatomy.md, and every persona in agents/ against the three rules
- * in docs/agents.md. The rules themselves live in scripts/lib/skill-lint.js
+ * CLI that validates every skill in skills/ and every role in
+ * references/role-*.md. The rules themselves live in scripts/lib/skill-lint.js
  * (a single source of truth, importable and unit-testable); this file is a thin
  * wrapper that walks the skills directory, runs the linter, prints the report,
  * and sets the exit code.
@@ -17,10 +16,10 @@
 const fs   = require('fs');
 const path = require('path');
 
-const { lintSkill, lintPersona } = require('./lib/skill-lint');
+const { lintSkill, lintRoleContent } = require('./lib/skill-lint');
 
 const SKILLS_DIR = path.resolve(__dirname, '..', 'skills');
-const AGENTS_DIR = path.resolve(__dirname, '..', 'agents');
+const REFERENCES_DIR = path.resolve(__dirname, '..', 'references');
 
 // ─── Main ────────────────────────────────────────────────────────────────────
 
@@ -55,29 +54,21 @@ function main() {
     }
   }
 
-  // ── Personas ─────────────────────────────────────────────────────────────
-  // agents/<name>.md files are consumed as subagents and spawned by name from
-  // commands, so they get the same frontmatter contract plus a closing
-  // Composition section (docs/agents.md). An index file such as README.md is
-  // not a persona and is skipped.
-  const personaFiles = fs.existsSync(AGENTS_DIR)
-    ? fs.readdirSync(AGENTS_DIR).filter(f => f.endsWith('.md') && !/^readme\.md$/i.test(f)).sort()
+  // ── Roles ────────────────────────────────────────────────────────────────
+  const roleFiles = fs.existsSync(REFERENCES_DIR)
+    ? fs.readdirSync(REFERENCES_DIR).filter(f => /^role-.+\.md$/.test(f)).sort()
     : [];
 
-  if (personaFiles.length > 0) console.log('');
-  for (const fileName of personaFiles) {
-    const { errors } = lintPersona(fileName, AGENTS_DIR);
+  if (roleFiles.length > 0) console.log('');
+  for (const fileName of roleFiles) {
+    const { errors } = lintRoleContent(fs.readFileSync(path.join(REFERENCES_DIR, fileName), 'utf8'));
     totalErrors += errors.length;
-    if (errors.length === 0) {
-      console.log(`  ✓  agents/${fileName}`);
-    } else {
-      console.log(`  ✗  agents/${fileName}`);
-      for (const msg of errors) console.log(`       ERROR: ${msg}`);
-    }
+    console.log(`  ${errors.length === 0 ? '✓' : '✗'}  references/${fileName}`);
+    for (const msg of errors) console.log(`       ERROR: ${msg}`);
   }
 
   const status = totalErrors > 0 ? 'FAILED' : totalWarnings > 0 ? 'PASSED WITH WARNINGS' : 'PASSED';
-  console.log(`\n${skillDirs.length} skills and ${personaFiles.length} personas checked — ${totalErrors} error(s), ${totalWarnings} warning(s) — ${status}`);
+  console.log(`\n${skillDirs.length} skills and ${roleFiles.length} roles checked — ${totalErrors} error(s), ${totalWarnings} warning(s) — ${status}`);
 
   if (totalErrors > 0) process.exit(1);
 }
