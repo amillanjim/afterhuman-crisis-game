@@ -9,6 +9,20 @@ description: Instruments code so production behavior is visible and diagnosable.
 
 Code you can't observe is code you can't operate. Observability is the ability to answer "what is the system doing and why?" from the outside, using the telemetry the code emits. Instrumentation is not a post-launch add-on — it's written alongside the feature, the same way tests are. If a feature ships without telemetry, the first user-reported bug becomes archaeology instead of a query.
 
+## Lifecycle Role
+
+| Stage | Role | Applies when |
+|---|---|---|
+| Build | Builder | Behavior must be diagnosed after release |
+
+- **Input:** Questions operators must answer
+- **Output:** Instrumentation with evidence that it works
+- **Next:** Verify, then `shipping-and-launch`
+
+Read [the lifecycle contract](references/shared/lifecycle-contract.md) for project paths, handoffs, independence and authority.
+
+The web service examples below use endpoints, RED metrics and request traces. For another product, instrument the events that answer its operators' questions, such as crashes, frame time, failed saves or lost connections. Skip checklist items for components the product does not have, and record why.
+
 ## When to Use
 
 - Building any feature that will run in production
@@ -171,7 +185,7 @@ Rules for every alert you create:
 
 #### Writing Runbooks
 
-Rule 2 above requires every alert to link to a runbook. A runbook's job is to answer three questions without requiring the reader to think: what is happening, what to check first, and who to call if that doesn't resolve it. Store in `docs/runbooks/` named after the alert.
+Rule 2 above requires every alert to link to a runbook. A runbook's job is to answer three questions without requiring the reader to think: what is happening, what to check first, and who to call if that doesn't resolve it. Store it where the project keeps its operating documentation, and name it after the alert.
 
 **Minimum viable runbook (three lines):**
 

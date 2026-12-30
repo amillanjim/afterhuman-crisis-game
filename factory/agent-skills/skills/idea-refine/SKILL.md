@@ -9,6 +9,18 @@ description: Refines raw ideas into sharp, actionable concepts through structure
 
 Refines raw ideas into sharp, actionable concepts worth building through structured divergent and convergent thinking.
 
+## Lifecycle Role
+
+| Stage | Role | Applies when |
+|---|---|---|
+| Define | Author | The goal is clear but the direction is open |
+
+- **Input:** Confirmed intent or rough idea
+- **Output:** Chosen direction, assumptions and exclusions
+- **Next:** `spec-driven-development`
+
+Read [the lifecycle contract](references/shared/lifecycle-contract.md) for project paths, handoffs, independence and authority.
+
 ## When to Use
 
 - Use when an idea is still vague and needs shaping before it can become a plan
@@ -28,15 +40,15 @@ Refines raw ideas into sharp, actionable concepts worth building through structu
 This skill is primarily an interactive dialogue. Invoke it with an idea, and the agent will guide you through the process.
 
 ```bash
-# Optional. Run from the project root so this creates ./docs/ideas.
+# Optional. Run from the project root and pass the folder of the profile's `idea` path.
 # <skill-dir> is the directory that contains this SKILL.md
 # (for example .agents/skills/idea-refine or .cursor/skills/idea-refine).
-bash <skill-dir>/scripts/idea-refine.sh
+bash <skill-dir>/scripts/idea-refine.sh <idea-folder>
 ```
 
 ## Output
 
-The final output is a markdown one-pager saved to `docs/ideas/[idea-name].md` (after user confirmation), containing:
+The final output is a markdown one-pager saved at the profile's `idea` path (after user confirmation), containing:
 - Problem Statement
 - Recommended Direction
 - Key Assumptions
@@ -144,7 +156,7 @@ Produce a concrete artifact — a markdown one-pager that moves work forward:
 
 **The "Not Doing" list is arguably the most valuable part.** Focus is about saying no to good ideas. Make the trade-offs explicit.
 
-Ask the user if they'd like to save this to `docs/ideas/[idea-name].md` (or a location of their choosing). Only save if they confirm.
+Ask the user if they'd like to save this at the profile's `idea` path (or a location of their choosing). Only save if they confirm.
 
 ### Anti-patterns to Avoid
 

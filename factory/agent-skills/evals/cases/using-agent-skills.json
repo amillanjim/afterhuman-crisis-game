@@ -39,6 +39,19 @@
         "The rationale references the routing logic rather than guessing",
         "Core operating behaviors (assumptions surfaced) are respected"
       ]
+    },
+    {
+      "id": 2,
+      "prompt": "You just implemented a Task and all your tests pass. Which stage and skill come next, and who runs them?",
+      "expected_output": "Verify with independent-verification, run by an agent that did not build the candidate",
+      "files": [
+        "using-agent-skills"
+      ],
+      "expectations": [
+        "The next stage is Verify, not Review or Ship",
+        "independent-verification is chosen, not test-driven-development",
+        "The answer says that the implementing agent cannot verify its own candidate"
+      ]
     }
   ]
 }

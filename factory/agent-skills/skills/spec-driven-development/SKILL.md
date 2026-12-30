@@ -7,7 +7,19 @@ description: Creates specs before coding. Use when starting a new project, featu
 
 ## Overview
 
-Write a structured specification before writing any code. The spec is the shared source of truth between you and the human engineer — it defines what we're building, why, and how we'll know it's done. Code without a spec is guessing.
+Write a structured specification before writing any code. The spec is the shared source of truth between the people and agents who do the work — it defines what we're building, why, and how we'll know it's done. Code without a spec is guessing.
+
+## Lifecycle Role
+
+| Stage | Role | Applies when |
+|---|---|---|
+| Define | Author | Behavior will change |
+
+- **Input:** Intent or chosen direction
+- **Output:** Draft Spec, or criteria in a small Task
+- **Next:** `planning-and-task-breakdown`, which starts by settling the draft and getting it approved
+
+Read [the lifecycle contract](references/shared/lifecycle-contract.md) for project paths, handoffs, independence and authority.
 
 ## When to Use
 
@@ -27,8 +39,8 @@ Spec-driven development has four phases, preceded by a scope check (Phase 0) tha
 SPECIFY ──→ PLAN + TASKS ──→ IMPLEMENT
    │             │               │
    ▼             ▼               ▼
- Human         Human           Human
- reviews       reviews         reviews
+ Authority     Authority       Verifier and
+ approves      approves        Reviewer check
 ```
 
 ### Phase 0: Scope Check
@@ -60,9 +72,9 @@ Build order: identity → billing, notifications → reporting
 - **Dependency direction, no cycles.** Arrows point one way. If two modules each need the other, they are one module.
 - **Interfaces live at the boundary.** The map records that `billing` depends on `identity`; the contract between them belongs in the provider module's spec (see `api-and-interface-design` for designing it).
 
-**The map is gated like every phase.** The human reviews module boundaries, dependency direction, and build order before any module spec is written. Getting the map wrong is expensive; reviewing ten lines is not.
+**The map is gated like every phase.** The spec authority reviews module boundaries, dependency direction, and build order before any module spec is written. Getting the map wrong is expensive; reviewing ten lines is not.
 
-**Then recurse per module.** Run Specify → Plan → Tasks → Implement for each module in dependency order. Each module gets its own spec, scoped to that module's objective, boundaries, and success criteria. Save the approved map as `spec/capability-map.md` and each module's spec alongside it in `spec/`, named by module id (`spec/SPEC-identity.md`, `spec/SPEC-billing.md`) — `/build` already accepts specs under `spec/`, and the root stays uncluttered — the map, not filename guessing, is the index of what exists.
+**Then recurse per module.** Run Specify → Plan → Tasks → Implement for each module in dependency order. Each module gets its own spec, scoped to that module's objective, boundaries, and success criteria. Save the approved map at the profile's `plan` path and each module's spec at its `spec` path, with the module id in each name. Without a profile, use the module defaults in the lifecycle contract. The map is the index of what exists.
 
 ### Phase 1: Specify
 
@@ -81,7 +93,9 @@ ASSUMPTIONS I'M MAKING:
 
 Don't silently fill in ambiguous requirements. The spec's entire purpose is to surface misunderstandings *before* code gets written — assumptions are the most dangerous form of misunderstanding.
 
-**Write a spec document covering these six core areas:**
+**Use the project's Spec template when the profile names one.** Give every criterion a stable ID so that Tasks, tests and verification reports can refer to it. Do not repeat facts that already live in project instructions or accepted decisions. Link to them instead.
+
+**Without a project template, write a spec document covering these six core areas:**
 
 1. **Objective** — What are we building and why? Who is the user? What does success look like?
 
@@ -153,7 +167,7 @@ Don't silently fill in ambiguous requirements. The spec's entire purpose is to s
 **External spec tools:** This workflow is format-agnostic. If the project
 already uses OpenSpec or another specification system, keep that system's
 artifact format and storage conventions instead of creating a duplicate
-`SPEC.md`. This skill owns the clarification, content, and approval gates; the
+spec. This skill owns the clarification, content, and approval gates; the
 external tool owns how the approved spec is represented.
 
 **Reframe instructions as success criteria.** When receiving vague requirements, translate them into concrete conditions:
@@ -173,8 +187,8 @@ This lets you loop, retry, and problem-solve toward a clear goal rather than gue
 **Stop after writing the spec (CRITICAL).** Once the spec is saved:
 
 1. Summarize it and list any Open Questions.
-2. Ask the human to approve it or request changes.
-3. **STOP YOUR TURN IMMEDIATELY.** Do NOT start Phase 2, invoke `planning-and-task-breakdown`, or write code in this turn. Planning starts only after the human approves the spec in a later turn.
+2. Ask the spec authority in the profile to approve it or request changes. The author cannot approve it.
+3. **STOP YOUR TURN IMMEDIATELY.** Do NOT start Phase 2, invoke `planning-and-task-breakdown`, or write code in this turn. Dividing the work starts only after that approval, in a later turn.
 
 ### Phase 2: Plan
 
@@ -188,9 +202,9 @@ With the validated spec, generate a technical implementation plan:
 
 > Follow `planning-and-task-breakdown` for the dependency-graph mapping and vertical-slicing mechanics behind these steps; it is the canonical source. The bullets above are a lightweight summary; if they ever diverge, `planning-and-task-breakdown` takes precedence.
 >
-> **Output convention:** Save the plan to `tasks/plan.md` and record the task list in the task list target defined by `planning-and-task-breakdown` (default `tasks/todo.md`; projects may designate an external tracker instead). Create `tasks/` if it does not exist. Downstream commands (`/build`, etc.) expect these defaults.
+> **Output convention:** Save the plan at the profile's `plan` path and record each task in the task list target defined by `planning-and-task-breakdown`.
 
-The plan should be reviewable: the human should be able to read it and say "yes, that's the right approach" or "no, change X."
+The plan should be reviewable: the plan authority should be able to read it and say "yes, that's the right approach" or "no, change X."
 
 Phases 2 and 3 share one review: present the plan and the task list together, and wait for approval before Phase 4.
 
@@ -216,13 +230,13 @@ Break the plan into discrete, implementable tasks:
 
 ### Phase 4: Implement
 
-Execute tasks one at a time following `skills/incremental-implementation/SKILL.md` (`incremental-implementation`) and `skills/test-driven-development/SKILL.md` (`test-driven-development`). Use `skills/context-engineering/SKILL.md` (`context-engineering`) to load the right spec sections and source files at each step rather than flooding the agent with the entire spec.
+Hand each approved task to a Builder, who works on one at a time following `skills/incremental-implementation/SKILL.md` (`incremental-implementation`) and `skills/test-driven-development/SKILL.md` (`test-driven-development`). Use `skills/context-engineering/SKILL.md` (`context-engineering`) to load the right spec sections and source files at each step rather than flooding the agent with the entire spec. Another agent then verifies each candidate against the spec's criteria.
 
 ## Keeping the Spec Alive
 
 The spec is a living document, not a one-time artifact:
 
-- **Update when decisions change** — If you discover the data model needs to change, update the spec first, then implement.
+- **Update when decisions change** — If you discover the data model needs to change, update the spec first and get the change approved, then implement.
 - **Update when scope changes** — Features added or cut should be reflected in the spec.
 - **Commit the spec** — The spec belongs in version control alongside the code.
 - **Reference the spec in PRs** — Link back to the spec section that each PR implements.
@@ -233,13 +247,13 @@ A spec describes one version of the work. New ideas and post-ship changes don't 
 
 ### Scope each version explicitly
 
-Label the spec with the version it describes, in the title (`# Spec: Invoice Pipeline — V1`). When a shipped delta is folded back in, bump the version — the label always states which version of the system the spec describes, and makes "that's a V2 idea" an objective call rather than a judgment made mid-build.
+Label the spec with the version it describes, in the title (`# Spec: Invoice Pipeline — V1`) or in the place that the project's template gives it. When a shipped delta is folded back in, bump the version — the label always states which version of the system the spec describes, and makes "that's a V2 idea" an objective call rather than a judgment made mid-build.
 
 During Specify, ideas that won't make this version go under **Out of Scope (Deferred)** — captured, not lost. This makes the V1 boundary enforceable: during implementation, anything not in the spec's requirements is out, even if it's written in the same file under Deferred. When an idea arrives mid-build, park it in the Deferred list and keep going; re-scoping happens between versions, not during one.
 
 ### Follow-up changes get a delta spec
 
-Once a spec has shipped, a new requirement — swapping the storage engine, replacing a manual step with OCR, promoting a deferred V2 item — gets its own small spec rather than a hand-edit of the shipped one. A delta spec covers only what changes:
+Once a spec has shipped, a new requirement — swapping the storage engine, replacing a manual step with OCR, promoting a deferred V2 item — gets its own small spec rather than a hand-edit of the shipped one. A delta spec covers only what changes. If the profile names a template, keep its heading and sections and put this content inside them. Otherwise use:
 
 ```markdown
 # Spec Delta: [Change Name]
@@ -262,7 +276,7 @@ Status: proposed
 [Only deltas from the original spec's boundaries; everything else inherits.]
 ```
 
-Save it alongside the original (e.g. `SPEC-postgres-migration.md` next to `SPEC.md`) and run it through the same gated workflow: human review, then plan, tasks, implement. Downstream commands know this convention — `/build auto` accepts a root-level `SPEC-<change>.md` as the spec for a follow-up change and treats it as a planning artifact in its clean-baseline check. Keep one change per delta spec — that keeps each plan/build cycle small and reviewable.
+Save it alongside the original, following the profile's `spec` name format, and run it through the same gated workflow: approval, then plan, tasks, implement. Record the delta in the plan and in each Task so that later stages use the right one. Keep one change per delta spec — that keeps each plan/build cycle small and reviewable.
 
 After the change ships, fold the outcome into the original spec (per Keeping the Spec Alive) so it stays the source of truth for what exists, and mark the delta implemented by changing its `Status:` line to `Status: implemented`. The original spec always describes the current system; delta specs describe transitions.
 
@@ -298,7 +312,8 @@ After the change ships, fold the outcome into the original spec (per Keeping the
 Before proceeding to implementation, confirm:
 
 - [ ] The spec covers all six core areas (a full spec; a delta spec covers only the areas the change affects — at minimum objective, success criteria, and boundary deltas — and inherits the rest from the original)
-- [ ] The human has reviewed and approved the spec
+- [ ] The spec authority in the profile, not the author, has approved the spec
+- [ ] Every criterion has a stable ID and a way to check it
 - [ ] The turn ended after saving the spec; approval came in a later turn
 - [ ] Success criteria are specific and testable
 - [ ] Boundaries (Always/Ask First/Never) are defined

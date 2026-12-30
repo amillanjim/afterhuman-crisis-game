@@ -9,6 +9,18 @@ description: Optimizes agent context setup. Use when starting a new session, whe
 
 Feed agents the right information at the right time. Context is the single biggest lever for agent output quality — too little and the agent hallucinates, too much and it loses focus. Context engineering is the practice of deliberately curating what the agent sees, when it sees it, and how it's structured.
 
+## Lifecycle Role
+
+| Stage | Role | Applies when |
+|---|---|---|
+| All | Any | Starting a session, changing Task or losing focus |
+
+- **Input:** Task, pinned sources and project rules
+- **Output:** Focused context, or a record that lets another session resume
+- **Next:** The skill for the current stage
+
+Read [the lifecycle contract](references/shared/lifecycle-contract.md) for project paths, handoffs, independence and authority.
+
 ## When to Use
 
 - Starting a new coding session
@@ -23,9 +35,9 @@ Structure context from most persistent to most transient:
 
 ```
 ┌─────────────────────────────────────┐
-│  1. Rules Files (CLAUDE.md, etc.)   │ ← Always loaded, project-wide
+│  1. Rules and Project Profile       │ ← Always loaded, project-wide
 ├─────────────────────────────────────┤
-│  2. Spec / Architecture Docs        │ ← Loaded per feature/session
+│  2. Task, Spec, Accepted Decisions  │ ← Loaded per feature/session
 ├─────────────────────────────────────┤
 │  3. Relevant Source Files            │ ← Loaded per task
 ├─────────────────────────────────────┤
@@ -37,9 +49,9 @@ Structure context from most persistent to most transient:
 
 ### Level 1: Rules Files
 
-Create a rules file that persists across sessions. This is the highest-leverage context you can provide.
+Read the instruction files named in the project profile. If the project has none, create a rules file that persists across sessions. This is the highest-leverage context you can provide.
 
-**CLAUDE.md** (for Claude Code):
+Many agents read `AGENTS.md`, and some use their own file. Keep the rules in one file and point the others to it:
 ```markdown
 # Project: [Name]
 

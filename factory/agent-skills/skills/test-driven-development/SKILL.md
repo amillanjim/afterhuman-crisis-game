@@ -9,6 +9,18 @@ description: Drives development with tests using the red-green-refactor loop. Us
 
 Write a failing test before writing the code that makes it pass. For bug fixes, reproduce the bug with a test before attempting a fix. Tests are proof — "seems right" is not done. A codebase with good tests is an AI agent's superpower; a codebase without tests is a liability.
 
+## Lifecycle Role
+
+| Stage | Role | Applies when |
+|---|---|---|
+| Build | Builder | A Task changes logic, behavior or AI output |
+
+- **Input:** Acceptance criteria
+- **Output:** Tests or evals that failed first and now pass
+- **Next:** `independent-verification` by another agent
+
+Read [the lifecycle contract](references/shared/lifecycle-contract.md) for project paths, handoffs, independence and authority.
+
 ## When to Use
 
 - Implementing any new logic or behavior
@@ -16,6 +28,7 @@ Write a failing test before writing the code that makes it pass. For bug fixes, 
 - Modifying existing functionality
 - Adding edge case handling
 - Any change that could break existing behavior
+- Any change to AI behavior, such as a prompt, skill, model or tool description (see Evals for AI Behavior)
 
 **When NOT to use:** Pure configuration changes, documentation updates, or static content changes that have no behavioral impact.
 
@@ -140,6 +153,21 @@ export async function completeTask(id: string): Promise<Task> {
 
 // Step 3: Test passes → bug fixed, regression guarded
 ```
+
+## Evals for AI Behavior
+
+AI output can vary between runs, so one passing example proves little. Use an eval in place of a test, with the same RED, GREEN and REFACTOR cycle.
+
+1. **Write the cases first.** Turn each criterion into fixed inputs with an expected result. Include normal, boundary and adversarial cases, and cases where the behavior must not occur.
+2. **Choose the grader.** Use a deterministic check when the result can be checked by code. When a model must grade, give it a rubric and test the rubric on known good and bad answers.
+3. **Set the threshold and number of runs** before you see the results. Require every run to pass for safety rules.
+4. **Record the baseline (RED).** Run the current version and keep the model, settings and scores. At least one new case must fail.
+5. **Make the smallest change (GREEN)** and run the same cases with the same settings. Confirm that cases which passed before still pass.
+6. **Refactor** the prompt or skill and run the cases again.
+
+Keep some cases that the Builder does not see for the Verifier. Never change a case, grader or threshold to pass. If one is wrong, return it to Define. Use ordinary tests for the deterministic code around the model.
+
+Evals can spend money and reach the network. Stay within the Task's budget and permissions.
 
 ## The Test Pyramid
 
@@ -356,7 +384,7 @@ Main agent: Verifies the test fails, then implements the fix,
 then verifies the test passes.
 ```
 
-This separation ensures the test is written without knowledge of the fix, making it more robust.
+This separation ensures the test is written without knowledge of the fix, making it more robust. Both agents belong to Build. Neither can verify the candidate.
 
 ## See Also
 
@@ -396,5 +424,7 @@ After completing any implementation:
 - [ ] Test names describe the behavior being verified
 - [ ] No tests were skipped or disabled
 - [ ] Coverage hasn't decreased (if tracked)
+- [ ] AI behavior has eval cases with a recorded baseline, threshold and number of runs
+- [ ] The candidate was handed to an independent verifier
 
 **Note:** Run each test command after a change that could affect the result. After a clean run, don't repeat the same command unless the code has changed since — re-running on unchanged code adds no confidence.

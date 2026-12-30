@@ -1,45 +1,45 @@
 ---
-description: Implement tasks incrementally — build, test, verify, commit. Add "auto" to run the whole plan in one approved pass.
+description: Implement tasks incrementally — build, test, commit, hand over for independent verification. Add 'auto' to run the whole plan.
 disable-model-invocation: true
 ---
 
-Invoke the agent-skills:incremental-implementation skill alongside agent-skills:test-driven-development.
+Invoke the agent-skills:incremental-implementation skill. Use test-driven-development with it.
+
+This command covers the **Build** stage. Read `factory.json` and the project instructions first, following the lifecycle contract in the skill's references.
 
 ## Modes
 
-- **`/build`** — implement the *next* pending task, then stop (careful, one slice at a time).
-- **`/build auto`** — generate the plan if needed, get a single approval, then implement *every* task without stopping between them.
+- `/build` — implement the next pending Task, hand it over and stop.
+- `/build auto` — implement every Task in an approved plan, with independent verification after each one. `all` means the same.
 
-`$ARGUMENTS` selects the mode. Treat `auto` (canonical) or `all` as autonomous mode; anything else (or empty) is the default single-task mode. Note: autonomous mode is not faster *per task* — it runs the same test-driven loop — it only removes the human stepping *between* tasks.
+$ARGUMENTS
 
-## Default: one task
+## Build one Task
 
-Pick the next pending task from the plan. Then:
+1. Read the Task, or its entry in the approved plan, with its Spec criteria, the applicable rules and the allowed paths. Stop if one is missing or they conflict.
+2. Confirm that the checkout has no unrelated changes. Use a branch named in the profile's format. If the Task exists only in the plan, create its file there from the approved entry without changing scope or criteria.
+3. Write a failing test, or a failing eval for AI behavior, and confirm that it fails for the expected reason (RED).
+4. Write the smallest change that passes (GREEN).
+5. Simplify the code and tests while the checks stay green (REFACTOR).
+6. Run the project's regression checks and build.
+7. Commit only the files that belong to the Task, following the project's Git rules.
+8. Repeat steps 3 to 7 until every criterion has a check.
+9. Record the handoff where the lifecycle contract says: base and candidate revisions, changed paths, results, gaps and risks. Set the next stage to Verify.
 
-1. Read the task's acceptance criteria
-2. Load relevant context (existing code, patterns, types)
-3. Write a failing test for the expected behavior (RED)
-4. Implement the minimum code to pass the test (GREEN)
-5. Run the full test suite to check for regressions
-6. Run the build to verify compilation
-7. Commit with a descriptive message
-8. Mark the task complete and stop
+Your own checks show that the candidate is ready to verify. They do not complete the Task.
 
-## Autonomous: the whole plan (`/build auto`)
+## Build the whole plan (`/build auto`)
 
-Use this once a spec exists and you want to collapse plan + build into one run. It removes the manual stepping between tasks — **not** the verification. Every task still earns a passing test and its own commit.
+1. Require an approved Spec and an approved plan with Tasks. If either is missing, stop and name the command that creates it.
+2. Stop if the checkout has unrelated changes or the plan names another Spec.
+3. Build each Task in dependency order with the steps above.
+4. After each Task, start the `verifier` agent in a fresh context. Give it the Task, its approved plan entry from the base revision or the approving pull request, criteria, rules, and base and candidate revisions. Send only locations and revisions, as in the brief of the verify command. Leave out your reasoning, conclusions, results and any hint about what to check.
+5. On a pass, record the report and continue. On a failure, return it to the stage that owns it. After a fix in Build, verify the new candidate with a new `verifier` agent.
+6. Stop and ask when:
+   - a Task fails verification three times, or a check fails without a clear cause
+   - a requirement is unclear, or a Task needs a decision that the Spec and accepted records do not cover
+   - an action is outside the granted authority
+   - a Task is high-risk or irreversible: authentication or permission changes, destructive data migrations, payments, deletions, deploys, anything touching secrets, or anything that `git revert` cannot undo. Use doubt-driven-development and get explicit sign-off before continuing
+7. Finish with the Tasks verified, commits, open risks and anything not done. Review comes next.
 
-1. **Require a spec.** Look only for a spec at a known path: `SPEC.md` at the repo root, a root-level `SPEC-<change>.md` delta spec (per the spec-driven-development skill's Spec Evolution section — when one exists and the run is building that follow-up change, it takes precedence over `SPEC.md`; if there are several, use the one whose `Status:` line is not `implemented`, and if more than one remains, ask which change to build), `docs/SPEC.md`, or a file under `spec/`. A README or arbitrary doc does **not** count. If none exists, stop and tell the user to run `/spec` first — do not invent requirements.
-2. **Establish a clean baseline.** Run `git status --porcelain`. If there are uncommitted changes outside the expected planning artifacts (`SPEC.md`, root-level `SPEC-*.md`, `docs/SPEC.md`, `spec/*`, `tasks/plan.md`, `tasks/todo.md`), stop and ask the user to commit, stash, or confirm how to handle them. Autonomous per-task commits must not absorb unrelated local work, or the clean-rollback guarantee breaks.
-3. **Plan if needed.** If there is no `tasks/plan.md`, invoke agent-skills:planning-and-task-breakdown to generate one, and record the spec it was generated from as a `Source spec: <path>` line at the top of the plan (e.g. `Source spec: SPEC-ocr.md`). If `tasks/plan.md` already exists, reuse it only when its `Source spec:` line matches the spec selected in step 1. On a mismatch — including an older plan with no `Source spec:` line — stop and ask the user whether to archive or replace it; never silently execute a plan generated from a different spec.
-4. **Single checkpoint.** Present the full plan and wait for an unambiguous affirmative (e.g. "approve", "go", "yes"). Treat hedged responses ("looks reasonable", "I guess") as **not** approved. This is the only human gate — after approval, run autonomously. If you generated `tasks/plan.md`, commit it as a single preparatory commit now so it doesn't bleed into the first task's commit.
-5. **Execute every task in dependency order.** Use each task's declared dependencies; if they aren't explicit, execute in the order the plan lists them. For each task, run the full default loop above (RED → GREEN → regression → build → commit → mark complete). Stage only the files that task touched plus its task-status update — never `git add -A` blindly — and make one commit per task so any point is a clean rollback.
-6. **Stop and ask the user** (do not push through) when:
-   - a test can't be made to pass or the build breaks without an obvious fix → follow agent-skills:debugging-and-error-recovery
-   - the spec is ambiguous, or a task needs a decision the spec doesn't cover
-   - a task is high-risk or irreversible — auth/permission changes, destructive data migrations, payments, deletions, deploys, anything touching secrets, **or anything you can't undo with `git revert`** → follow agent-skills:doubt-driven-development and get explicit sign-off before continuing
-
-   After the user resolves a blocker, they re-invoke `/build auto` — it resumes from the next pending task.
-7. **Summarize at the end:** tasks completed, tests added, commits made, and anything skipped, flagged, or left for the user.
-
-If any step fails, follow the agent-skills:debugging-and-error-recovery skill.
+If a check fails for an unclear reason, use debugging-and-error-recovery.

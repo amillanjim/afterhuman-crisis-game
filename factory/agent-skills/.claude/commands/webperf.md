@@ -5,6 +5,8 @@ disable-model-invocation: true
 
 `/webperf` targets web applications specifically. Do not use it for utility libraries, CLIs, or server-only code with no browser-facing output.
 
+This is a **Review** command for products with the `web-ui` capability. Read `factory.json` first and stop if the product does not have it. Report findings without fixing them, and name the stage that owns each one.
+
 ## Determine the mode
 
 **Deep mode** — activate when any of these is available:
@@ -19,6 +21,8 @@ disable-model-invocation: true
 
 ## Run the audit
 
+Send only the inputs listed below. Leave out your own findings, results and hints about what to look for.
+
 Spawn the `web-performance-auditor` subagent. Pass it explicitly:
 
 - The files, components, or diff under review
@@ -30,4 +34,4 @@ The subagent returns a scorecard (only populated with sourced values), a ranked 
 
 ## Output
 
-Return the full audit report to the user. No synthesis or merge step is needed — this is a single-persona command.
+Return the full audit report to the user and record it with the Review evidence. No synthesis or merge step is needed — this is a single-persona command.

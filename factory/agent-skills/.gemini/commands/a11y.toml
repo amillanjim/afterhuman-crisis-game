@@ -5,6 +5,8 @@ Invoke the accessibility-engineering skill.
 
 `/a11y` runs a dedicated accessibility audit. It checks keyboard navigation, screen reader support, color contrast, form labeling, and structural WCAG 2.2 AA compliance.
 
+This is a **Review** command for products with the `web-ui` capability. Read `factory.json` first and stop if the product does not have it. Report findings without fixing them, and name the stage that owns each one.
+
 ## Determine the mode
 
 **Deep mode** — activate when any of these is available:
@@ -16,7 +18,9 @@ Invoke the accessibility-engineering skill.
 
 ## Run the audit
 
-Act as the accessibility-auditor persona (agents/accessibility-auditor.md) and follow it exactly. Work from:
+Send only the inputs listed below. Leave out your own findings, results and hints about what to look for.
+
+Start the `accessibility-auditor` agent in a fresh context. If agents are unavailable, use a new session that did not contribute to the candidate and follow agents/accessibility-auditor.md exactly. Work from:
 
 - The files, components, or diff under review
 - Any artifact paths (axe-core JSON, pa11y JSON, audit script output)
@@ -27,5 +31,5 @@ Return a WCAG scorecard, a ranked list of findings by severity, positive observa
 
 ## Output
 
-Return the full audit report to the user. No synthesis or merge step is needed — this is a single-persona command.
+Return the full audit report to the user and record it with the Review evidence. No synthesis or merge step is needed — this is a single-persona command.
 """

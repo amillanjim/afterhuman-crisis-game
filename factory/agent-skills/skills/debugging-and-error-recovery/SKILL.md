@@ -11,6 +11,18 @@ Systematic debugging with structured triage. When something breaks, stop adding 
 
 When a CLI captures or transforms evidence, apply the support criteria and failure-preserving patterns in `references/shared/agent-first-clis.md`.
 
+## Lifecycle Role
+
+| Stage | Role | Applies when |
+|---|---|---|
+| Build, Verify | Builder or Verifier | A check fails or behavior is unexpected |
+
+- **Input:** Failure and the exact revision
+- **Output:** Verifier: reproduced cause. Builder: fix with a regression check
+- **Next:** Verifier returns the cause to its owning stage. Builder returns a new candidate to Verify
+
+Read [the lifecycle contract](references/shared/lifecycle-contract.md) for project paths, handoffs, independence and authority.
+
 ## When to Use
 
 - Tests fail after a code change
@@ -32,6 +44,8 @@ When anything unexpected happens:
 5. GUARD against recurrence
 6. RESUME only after verification passes
 ```
+
+**Verifiers and Reviewers stop after step 3.** Report the reproduction, likely cause and owning stage, and leave the candidate unchanged. Only a Builder does steps 4 to 6. If the cause is a wrong requirement, return it to Define instead of changing the code to match.
 
 **Don't push past a failing test or broken build to work on the next feature.** Errors compound. A bug in Step 3 that goes unfixed makes Steps 4-6 wrong.
 
@@ -179,7 +193,8 @@ npm run dev  # Verify in browser
 Test fails after code change:
 ├── Did you change code the test covers?
 │   └── YES → Check if the test or the code is wrong
-│       ├── Test is outdated → Update the test
+│       ├── Test contradicts its criterion → Return it to Define or Plan
+│       ├── Approved criterion changed → Update the test to match it
 │       └── Code has a bug → Fix the code
 ├── Did you change unrelated code?
 │   └── YES → Likely a side effect → Check shared state, imports, globals
@@ -292,7 +307,12 @@ Error messages, stack traces, log output, and exception details from external so
 
 ## Verification
 
-After fixing a bug:
+After diagnosing a failure as a Verifier or Reviewer:
+
+- [ ] The report gives the revision, reproduction, likely cause and owning stage
+- [ ] The candidate is unchanged
+
+After fixing a bug as a Builder:
 
 - [ ] Root cause is identified and documented
 - [ ] Fix addresses the root cause, not just symptoms
@@ -300,3 +320,4 @@ After fixing a bug:
 - [ ] All existing tests pass
 - [ ] Build succeeds
 - [ ] The original bug scenario is verified end-to-end
+- [ ] The new candidate was handed to an independent verifier

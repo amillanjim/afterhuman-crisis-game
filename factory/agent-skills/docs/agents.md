@@ -6,6 +6,7 @@ Specialist personas that play a single role with a single perspective. Each pers
 |---------|------|----------|
 | [code-reviewer](../agents/code-reviewer.md) | Senior Staff Engineer | Five-axis review before merge |
 | [security-auditor](../agents/security-auditor.md) | Security Engineer | Vulnerability detection, OWASP-style audit |
+| [verifier](../agents/verifier.md) | Independent Verifier | Testing a candidate that another agent built |
 | [test-engineer](../agents/test-engineer.md) | QA Engineer | Test strategy, coverage analysis, Prove-It pattern |
 | [web-performance-auditor](../agents/web-performance-auditor.md) | Web Performance Engineer | Core Web Vitals audit, loading/rendering/network analysis |
 | [accessibility-auditor](../agents/accessibility-auditor.md) | Accessibility Engineer | WCAG 2.2 AA conformance audit, keyboard and screen reader review, contrast |
@@ -36,17 +37,21 @@ Pick this when you want one perspective on the current change and the user is in
 ### Slash command (single persona behind it)
 Pick this when there's a repeatable workflow you'd otherwise re-explain every time.
 
+- `/verify` → starts `verifier` with the candidate and its criteria, without the Builder's conclusions
+- `/review` → starts `code-reviewer`, plus a specialist when the change needs one
 - `/webperf` → wraps `web-performance-auditor` for performance-focused audits on web apps
 - `/a11y` → wraps `accessibility-auditor` for WCAG 2.2 AA audits
 
-`/review` and `/test` are not persona wrappers. They run the `code-review-and-quality` and `test-driven-development` skills in the main session, where the conversation's context is. To get `code-reviewer` or `test-engineer` in a fresh context, invoke the persona directly or run `/ship`.
+`/test` is not a persona wrapper. It runs the `test-driven-development` skill in the main session during Build. `/verify` and `/review` always use a fresh context, because the session that built a candidate cannot judge it.
+
+The verifier and the four reviewers cannot use the file editing tools in Claude Code. They keep shell access to run checks, so their instructions also forbid changing the candidate through the shell.
 
 ### Slash command (orchestrator — fan-out)
 Pick this only when **independent** investigations can run in parallel and produce reports that a single agent then merges.
 
-- `/ship` → fans out to `code-reviewer` + `security-auditor` + `test-engineer` in parallel, then synthesizes their reports into a go/no-go decision
+- `/ship` → fans out to `code-reviewer` + `security-auditor` + `test-engineer` in parallel, then synthesizes their reports into a go or no-go recommendation
 
-This is the only orchestration pattern this repo endorses. See [references/orchestration-patterns.md](../references/orchestration-patterns.md) for the full pattern catalog and anti-patterns.
+`/build auto` runs in sequence instead. It starts a new `verifier` after each Task and stops when a decision is needed. See [references/orchestration-patterns.md](../references/orchestration-patterns.md) for the full pattern catalog and anti-patterns.
 
 ## Decision matrix
 
@@ -55,7 +60,7 @@ Is the work a single perspective on a single artifact?
 ├── Yes → Direct persona invocation
 └── No  → Are the sub-tasks independent (no shared mutable state, no ordering)?
          ├── Yes → Slash command with parallel fan-out (e.g. /ship)
-         └── No  → Sequential slash commands run by the user (/spec → /plan → /build → /test → /review)
+         └── No  → Sequential slash commands run by the user (/spec → /plan → /build → /verify → /review → /ship)
 ```
 
 ## Worked example: valid orchestration
@@ -70,7 +75,7 @@ Is the work a single perspective on a single artifact?
                   ↓
         merge phase (main agent)
                   ↓
-        go/no-go decision + rollback plan
+     go/no-go recommendation + rollback plan
 ```
 
 Why this works:

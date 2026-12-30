@@ -9,6 +9,18 @@ description: Optimizes application performance across frontend, backend, queries
 
 Measure before optimizing. Performance work without measurement is guessing — and guessing leads to premature optimization that adds complexity without improving what matters. Profile first, identify the actual bottleneck, fix it, measure again. Optimize only what measurements prove matters.
 
+## Lifecycle Role
+
+| Stage | Role | Applies when |
+|---|---|---|
+| Build, Review | Builder or Reviewer | The Spec sets a budget or a measurement shows a problem |
+
+- **Input:** Budget and measured baseline
+- **Output:** Builder: measured improvement. Reviewer: findings
+- **Next:** Verify after a change. Otherwise the stage that owns the finding
+
+Read [the lifecycle contract](references/shared/lifecycle-contract.md) for project paths, handoffs, independence and authority.
+
 ## When to Use
 
 - Performance requirements exist in the spec (load time budgets, response time SLAs)
@@ -19,7 +31,11 @@ Measure before optimizing. Performance work without measurement is guessing — 
 
 **When NOT to use:** Don't optimize before you have evidence of a problem. Premature optimization adds complexity that costs more than the performance it gains.
 
+As a Reviewer, use this skill to find and report problems with their owning stage. Do not change the candidate. As a Builder, implement the fix and return the new candidate to Verify.
+
 ## Core Web Vitals Targets
+
+These targets apply to products with the `web-ui` capability. For other products, use the budget in the Spec or constraints record, such as frame time, memory, load time or latency.
 
 | Metric | Good | Needs Improvement | Poor |
 |--------|------|-------------------|------|
@@ -258,7 +274,7 @@ After any performance-related change:
 - [ ] Changes that didn't beat the baseline were reverted, not kept as neutral
 - [ ] Attempts are logged, kept and reverted alike, so a dead idea isn't re-run
 - [ ] The specific bottleneck is identified and addressed
-- [ ] Core Web Vitals are within "Good" thresholds
+- [ ] The agreed budget is met, which means "Good" Core Web Vitals for a web interface
 - [ ] Bundle size hasn't increased significantly
 - [ ] No N+1 queries in new data fetching code
 - [ ] Any new index is justified by a query plan before and after, and its write cost was considered

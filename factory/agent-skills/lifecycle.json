@@ -1,0 +1,163 @@
+{
+  "stages": [
+    {
+      "name": "Define",
+      "command": "spec"
+    },
+    {
+      "name": "Plan",
+      "command": "plan"
+    },
+    {
+      "name": "Build",
+      "command": "build"
+    },
+    {
+      "name": "Verify",
+      "command": "verify"
+    },
+    {
+      "name": "Review",
+      "command": "review"
+    },
+    {
+      "name": "Ship",
+      "command": "ship"
+    }
+  ],
+  "commands": {
+    "spec": ["Define"],
+    "constraints": ["Define"],
+    "plan": ["Plan"],
+    "build": ["Build"],
+    "test": ["Build"],
+    "code-simplify": ["Build"],
+    "verify": ["Verify"],
+    "review": ["Review"],
+    "a11y": ["Review"],
+    "webperf": ["Review"],
+    "ship": ["Ship"]
+  },
+  "independentCommands": {
+    "verify": "verifier",
+    "review": "code-reviewer"
+  },
+  "agentSkills": {
+    "verifier": "independent-verification",
+    "code-reviewer": "code-review-and-quality"
+  },
+  "reportOnlyAgents": ["verifier", "code-reviewer", "security-auditor", "accessibility-auditor", "web-performance-auditor"],
+  "skills": {
+    "accessibility-engineering": {
+      "stages": ["Build", "Review"],
+      "role": "Builder or Reviewer",
+      "capability": "web-ui"
+    },
+    "api-and-interface-design": {
+      "stages": ["Plan", "Build"],
+      "role": "Author or Builder"
+    },
+    "browser-testing-with-devtools": {
+      "stages": ["Build", "Verify"],
+      "role": "Builder or Verifier",
+      "capability": "web-ui"
+    },
+    "ci-cd-and-automation": {
+      "stages": ["Build", "Ship"],
+      "role": "Builder or Release coordinator"
+    },
+    "code-review-and-quality": {
+      "stages": ["Review"],
+      "role": "Reviewer"
+    },
+    "code-simplification": {
+      "stages": ["Build"],
+      "role": "Builder"
+    },
+    "constraint-driven-development": {
+      "stages": ["Define", "Build"],
+      "role": "Author or Builder"
+    },
+    "context-engineering": {
+      "stages": ["Define", "Plan", "Build", "Verify", "Review", "Ship"],
+      "role": "Any"
+    },
+    "debugging-and-error-recovery": {
+      "stages": ["Build", "Verify"],
+      "role": "Builder or Verifier"
+    },
+    "deprecation-and-migration": {
+      "stages": ["Plan", "Build"],
+      "role": "Author or Builder"
+    },
+    "documentation-and-adrs": {
+      "stages": ["Plan", "Build"],
+      "role": "Author or Builder"
+    },
+    "doubt-driven-development": {
+      "stages": ["Plan", "Build"],
+      "role": "Author or Builder"
+    },
+    "frontend-ui-engineering": {
+      "stages": ["Build"],
+      "role": "Builder",
+      "capability": "web-ui"
+    },
+    "git-workflow-and-versioning": {
+      "stages": ["Build", "Ship"],
+      "role": "Builder or Release coordinator"
+    },
+    "idea-refine": {
+      "stages": ["Define"],
+      "role": "Author"
+    },
+    "incremental-implementation": {
+      "stages": ["Build"],
+      "role": "Builder"
+    },
+    "independent-verification": {
+      "stages": ["Verify"],
+      "role": "Verifier"
+    },
+    "interview-me": {
+      "stages": ["Define"],
+      "role": "Author"
+    },
+    "observability-and-instrumentation": {
+      "stages": ["Build"],
+      "role": "Builder"
+    },
+    "performance-optimization": {
+      "stages": ["Build", "Review"],
+      "role": "Builder or Reviewer"
+    },
+    "planning-and-task-breakdown": {
+      "stages": ["Plan"],
+      "role": "Author"
+    },
+    "security-and-hardening": {
+      "stages": ["Build", "Review"],
+      "role": "Builder or Reviewer"
+    },
+    "shipping-and-launch": {
+      "stages": ["Ship"],
+      "role": "Release coordinator"
+    },
+    "source-driven-development": {
+      "stages": ["Plan", "Build"],
+      "role": "Author or Builder"
+    },
+    "spec-driven-development": {
+      "stages": ["Define"],
+      "role": "Author"
+    },
+    "test-driven-development": {
+      "stages": ["Build"],
+      "role": "Builder"
+    },
+    "using-agent-skills": {
+      "stages": ["Define", "Plan", "Build", "Verify", "Review", "Ship"],
+      "role": "Any"
+    }
+  }
+}

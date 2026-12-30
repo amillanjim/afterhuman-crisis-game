@@ -7,7 +7,19 @@ description: Hardens code against vulnerabilities. Use when auditing an input ha
 
 ## Overview
 
-Security-first development practices for web applications. Treat every external input as hostile, every secret as sacred, and every authorization check as mandatory. Security isn't a phase — it's a constraint on every line of code that touches user data, authentication, or external systems.
+Security-first development practices. Many examples come from web applications. Treat every external input as hostile, every secret as sacred, and every authorization check as mandatory. Security isn't a phase — it's a constraint on every line of code that touches user data, authentication, or external systems.
+
+## Lifecycle Role
+
+| Stage | Role | Applies when |
+|---|---|---|
+| Build, Review | Builder or Reviewer | A change handles untrusted input, secrets, permissions or dependencies |
+
+- **Input:** Trust boundaries and changed code
+- **Output:** Builder: controls with tests. Reviewer: findings
+- **Next:** The skill for the current stage
+
+Read [the lifecycle contract](references/shared/lifecycle-contract.md) for project paths, handoffs, independence and authority.
 
 ## When to Use
 
@@ -17,6 +29,8 @@ Security-first development practices for web applications. Treat every external 
 - Integrating with external APIs or services
 - Adding file uploads, webhooks, or callbacks
 - Handling payment or PII data
+
+As a Reviewer, use this skill to find and report problems with their owning stage. Do not change the candidate. As a Builder, implement the fix and return the new candidate to Verify.
 
 ## Process: Threat Model First
 
@@ -40,6 +54,8 @@ Controls bolted on without a threat model are guesses. Before hardening, spend f
 If you can't name the trust boundaries for a feature, you're not ready to secure it. This is OWASP **A06:2025 Insecure Design** — most breaches begin in design, not code.
 
 ## The Three-Tier Boundary System
+
+The rules about HTTP headers, cookies, CORS, HTML and SQL apply when the product has those surfaces. The other rules always apply. Record which surfaces are absent, and find the equivalent risks, such as untrusted save files, mods or network messages.
 
 ### Always Do (No Exceptions)
 

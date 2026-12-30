@@ -15,6 +15,18 @@ The reason matters. When you wrote the code, reading it told you whether it was 
 
 Spec-driven development says what to build. Test-driven development proves it works. Constraint-driven development defines what "good enough to ship" means, before anyone argues about it in a pull request.
 
+## Lifecycle Role
+
+| Stage | Role | Applies when |
+|---|---|---|
+| Define, Build | Author or Builder | The project has no agreed quality bar, or it must change |
+
+- **Input:** Project stack and quality goals
+- **Output:** Author: constraints record with a check for each number. Builder: working checks
+- **Next:** A Build Task installs the checks, then Verify tests them. Later Tasks run the checks in Build. Verify and Review confirm nobody weakened them
+
+Read [the lifecycle contract](references/shared/lifecycle-contract.md) for project paths, handoffs, independence and authority.
+
 ## When to Use
 
 Apply this skill when:
@@ -92,7 +104,7 @@ Stop at four. A twelve-question intake produces a config nobody understands and 
 
 ### Step 3: Write CONSTRAINTS.md
 
-One file at the repo root. Any agent on any harness can read it, and a change to it shows up in review where it belongs.
+One file, in one known place. Any agent on any harness can read it, and a change to it shows up in review where it belongs.
 
 ```markdown
 # Constraints
@@ -137,9 +149,13 @@ number and no command in this column is an aspiration, not a constraint.
 | W1 | `no-explicit-any` | `src/legacy/**` | Rewrite tracked in ENG-441 | @<owner> | <YYYY-MM-DD> |
 ```
 
-Then add one line to `AGENTS.md` and `CLAUDE.md`: `Read CONSTRAINTS.md before writing code. Do not weaken it to make a change pass.`
+Save it at the profile's `constraints` path. The examples use the default name.
 
 ### Step 4: Install what each dimension needs
+
+Define ends with the approved record. Installing tools, adding scripts and wiring CI change the project, so do them in a Build Task and hand the result to an independent verifier.
+
+In that Task, also add one line to the project's instruction file: `Read CONSTRAINTS.md before writing code. Do not weaken it to make a change pass.`
 
 Picking a dimension means installing something. Don't leave the user with a number and no mechanism, and don't invent your own checker when a de facto one exists — these tools are listed because their rule formats and thresholds are what everything else in the ecosystem targets, so the team's existing config keeps working.
 
@@ -197,8 +213,9 @@ The single biggest mistake is running everything everywhere. A check that stalls
 | Phase | Command | What runs | Budget |
 |-------|---------|-----------|--------|
 | BUILD | `/build` | Types, lint, secrets, the floor | under 5s, changed file only |
-| VERIFY | `/test` | Related tests, coverage on changed lines | under 90s |
-| REVIEW | `/review` | Everything, plus the guards below | minutes |
+| BUILD, before handoff | `/build` | Related tests, coverage on changed lines | under 90s |
+| VERIFY | `/verify` | Every constraint that applies, run by an independent agent | minutes |
+| REVIEW | `/review` | The guards below, against the base revision | minutes |
 | SHIP | `/ship` | Direction checks, no regressions | CI |
 
 Two rules that keep this tolerable:
@@ -305,7 +322,7 @@ The skill was applied correctly when:
 - [ ] At least one constraint is external (not judged by this project's own tests)
 - [ ] Measured-only metrics record today's value and a direction
 - [ ] Exceptions have an owner and an expiry date
-- [ ] `AGENTS.md` or `CLAUDE.md` points at the file
+- [ ] The project's instruction file points at the file
 - [ ] A trial run on the current branch produces no failures the user disagrees with
 - [ ] Each enforced command fails on a deliberate violation and scanner error, passes a clean control, and preserves the agreed severity threshold
 

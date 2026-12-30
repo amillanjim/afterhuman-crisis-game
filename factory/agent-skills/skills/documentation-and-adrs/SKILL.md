@@ -9,6 +9,18 @@ description: Records decisions and documentation, and detects when documentation
 
 Document decisions, not just code. The most valuable documentation captures the *why* — the context, constraints, and trade-offs that led to a decision. Code shows *what* was built; documentation explains *why it was built this way* and *what alternatives were considered*. This context is essential for future humans and agents working in the codebase.
 
+## Lifecycle Role
+
+| Stage | Role | Applies when |
+|---|---|---|
+| Plan, Build | Author or Builder | An architectural choice is needed, or behavior changes its documentation |
+
+- **Input:** Decision to make, or changed behavior
+- **Output:** Proposed decision record, or updated documentation
+- **Next:** Verify, then Review. A proposed decision does not govern work until accepted
+
+Read [the lifecycle contract](references/shared/lifecycle-contract.md) for project paths, handoffs, independence and authority.
+
 ## When to Use
 
 - Making a significant architectural decision
@@ -35,7 +47,7 @@ ADRs capture the reasoning behind significant technical decisions. They're the h
 
 ### Match the existing convention first
 
-Before creating an ADR, inspect the available repository context for an established convention — existing ADRs, project instructions, and ADR-related configuration or tooling (e.g. an `.adr-dir` file). An established convention overrides the defaults below. Match:
+Before creating an ADR, use the `decision` path and template in the project profile. Without a profile, inspect the available repository context for an established convention — existing ADRs, project instructions, and ADR-related configuration or tooling (e.g. an `.adr-dir` file). An established convention overrides the defaults below. Match:
 
 - **Location and format** — e.g. `docs/adr/*.md`, `Documentation/Decisions/*.rst`, a MADR layout, or an `adr-tools` setup. Match the existing directory, file extension, and markup (Markdown vs reStructuredText).
 - **Numbering and naming** — continue the existing sequence and filename pattern (`ADR-004-Title.rst`, `0004-title.md`, …); don't restart at 001 or introduce a second scheme.
@@ -45,7 +57,7 @@ If the available evidence conflicts, surface the conflict rather than silently i
 
 ### ADR Template
 
-Store ADRs in `docs/decisions/` with sequential numbering (unless the project already uses another location — see above):
+Without a project template, use sequential numbering and this format:
 
 ```markdown
 # ADR-001: Use PostgreSQL for primary database
@@ -96,6 +108,8 @@ Use PostgreSQL with Prisma ORM.
 PROPOSED → ACCEPTED → (SUPERSEDED or DEPRECATED)
 ```
 
+- **Propose, then wait.** The author writes the ADR as proposed. Only an accepted ADR governs work, and its author cannot accept it.
+- **Check the scope before Build.** A Task that needs an undecided choice returns to Plan.
 - **Don't delete old ADRs.** They capture historical context.
 - When a decision changes, write a new ADR that references and supersedes the old one.
 
@@ -252,7 +266,7 @@ For shipped features:
 
 Special consideration for AI agent context:
 
-- **CLAUDE.md / rules files** — Document project conventions so agents follow them
+- **Agent instruction files** — Document project conventions so agents follow them
 - **Spec files** — Keep specs updated so agents build the right thing
 - **ADRs** — Help agents understand why past decisions were made (prevents re-deciding)
 - **Inline gotchas** — Prevent agents from falling into known traps
@@ -318,7 +332,7 @@ After documenting:
 - [ ] API functions have parameter and return type documentation
 - [ ] Known gotchas are documented inline where they matter
 - [ ] No commented-out code remains
-- [ ] Rules files (CLAUDE.md etc.) are current and accurate
+- [ ] The project's instruction files are current and accurate
 - [ ] Prose edits preserve source details, decision trade-offs, and qualifiers without adding unsupported guarantees
 - [ ] Change logs were appended to rather than rewritten
 - [ ] A doc whose staleness could not be determined is reported as "can't tell", not as current

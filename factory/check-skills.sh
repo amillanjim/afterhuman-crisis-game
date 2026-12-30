@@ -26,6 +26,7 @@ start() {
 for script in validate-skills validate-versions validate-reference-links validate-commands validate-artifact-paths; do
   start "$script" node "scripts/$script.js"
 done
+start validate-lifecycle node scripts/validate-lifecycle.js --profile ../../factory.json
 start shared-references node scripts/sync-shared-references.js --check
 start routing-evals node scripts/run-evals.js --min-rank1 95
 start unit-tests node --test scripts/*-test.js scripts/lib/*-test.js

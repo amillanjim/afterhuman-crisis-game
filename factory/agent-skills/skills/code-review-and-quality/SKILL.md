@@ -1,6 +1,6 @@
 ---
 name: code-review-and-quality
-description: Conducts multi-axis code review. Use before merging any change. Use when reviewing code written by yourself, another agent, or a human. Use when you need to assess code quality across multiple dimensions before it enters the main branch. Use when asked to review a diff or a pull request, even when the diff is pasted inline and the review looks quick to do from reading it.
+description: Conducts multi-axis code review. Use before merging any change. Use when reviewing code written by another agent or a human. Use when you need to assess code quality across multiple dimensions before it enters the main branch. Use when asked to review a diff or a pull request, even when the diff is pasted inline and the review looks quick to do from reading it.
 ---
 
 # Code Review and Quality
@@ -11,10 +11,22 @@ Multi-dimensional code review with quality gates. Every change gets reviewed bef
 
 **The approval standard:** Approve a change when it definitely improves overall code health, even if it isn't perfect. Perfect code doesn't exist — the goal is continuous improvement. Don't block a change because it isn't exactly how you would have written it. If it improves the codebase and follows the project's conventions, approve it.
 
+## Lifecycle Role
+
+| Stage | Role | Applies when |
+|---|---|---|
+| Review | Reviewer | A candidate has passed Verify |
+
+- **Input:** Verified candidate, evidence and Task
+- **Output:** Approval or findings with severity
+- **Next:** Ship or merge approval. Otherwise the stage that owns the finding
+
+Read [the lifecycle contract](references/shared/lifecycle-contract.md) for project paths, handoffs, independence and authority.
+
 ## When to Use
 
 - Before merging any PR or change
-- After completing a feature implementation
+- After another agent's candidate passes Verify
 - When another agent or model produced code you need to evaluate
 - When refactoring existing code
 - After any bug fix (review both the fix and the regression test)
@@ -161,7 +173,7 @@ Tests reveal intent and coverage:
 - Would the tests catch a regression if the code changed?
 ```
 
-Answer the last question by experiment, not by reading. Invert one condition the change adds (drop a negation, swap `&&` for `||`), run the suite, then restore the file from a copy. A mutation that stays green is a finding: name the test case that is missing. For a project-wide mutation score, see `constraint-driven-development`.
+Answer the last question by experiment, not by reading. In a disposable copy of the candidate, invert one condition the change adds (drop a negation, swap `&&` for `||`) and run the suite. A mutation that stays green is a finding: name the test case that is missing. For a project-wide mutation score, see `constraint-driven-development`.
 
 ### Step 3: Review the Implementation
 
@@ -190,13 +202,15 @@ Label every comment with its severity so the author knows what's required vs opt
 | **Optional:** / **Consider:** | Suggestion | Worth considering but not required |
 | **FYI** | Informational only | No action needed — context for future reference |
 
+Specialist agents use Critical, High, Medium and Low. Treat High as a required change.
+
 This prevents authors from treating all feedback as mandatory and wasting time on optional suggestions.
 
 **Lead with what matters.** Order findings by leverage: correctness and security first, then structural regressions and missed simplifications, then everything else. Don't bury a real issue under cosmetic nits — a few high-conviction comments beat a long list. If you have one structural problem and ten nits, the structural problem *is* the review.
 
 ### Step 5: Verify the Verification
 
-Check the author's verification story:
+Confirm that an independent verifier passed this exact revision. If the report is missing or stale, return the candidate to Verify. Then check the verification story:
 
 ```
 - What tests were run?
@@ -210,7 +224,7 @@ Before you run tests or probes yourself, confirm the checkout is clean and on th
 
 ## Multi-Model Review Pattern
 
-Use different models for different review perspectives:
+The reviewer never contributed to the change. A different model adds more independence, when the project allows it. Use different models for different review perspectives:
 
 ```
 Model A writes the code
@@ -219,18 +233,20 @@ Model A writes the code
 Model B reviews for correctness and architecture
     │
     ▼
-Model A addresses the feedback
+Model A addresses the feedback, and the new
+candidate returns to Verify
     │
     ▼
-Human makes the final call
+The merge authority makes the final call
 ```
 
 This catches issues that a single model might miss — different models have different blind spots.
 
 **Example prompt for a review agent:**
 ```
-Review this code change for correctness, security, and adherence to
-our project conventions. The spec says [X]. The change should [Y].
+Review this candidate for correctness, security, and adherence to
+our project conventions. Task: [link]. Spec: [link and revision].
+Base and candidate: [revisions].
 Flag any issues as Critical, Required, Optional, or Nit.
 ```
 
@@ -274,13 +290,13 @@ When resolving review disputes, apply this hierarchy:
 
 ## Honesty in Review
 
-When reviewing code — whether written by you, another agent, or a human:
+When reviewing code written by another agent or a human:
 
 - **Don't rubber-stamp.** "LGTM" without evidence of review helps no one.
 - **Don't soften real issues.** "This might be a minor concern" when it's a bug that will hit production is dishonest.
 - **Quantify problems when possible.** "This N+1 query will add ~50ms per item in the list" is better than "this could be slow."
 - **Push back on approaches with clear problems.** Sycophancy is a failure mode in reviews. If the implementation has issues, say so directly and propose alternatives.
-- **Accept override gracefully.** If the author has full context and disagrees, defer to their judgment. Comment on code, not people — reframe personal critiques to focus on the code itself.
+- **Resolve disagreement with evidence.** Withdraw a finding when the author shows it is wrong. Otherwise it stays open. The author cannot dismiss a Critical or Required finding, and only the authority named in the profile can accept its risk. Comment on code, not people — reframe personal critiques to focus on the code itself.
 
 ## Dependency Discipline
 
@@ -394,7 +410,9 @@ For triaging `npm audit` findings and supply-chain risk (typosquatting, compromi
 After review is complete:
 
 - [ ] All Critical issues are resolved
-- [ ] All Required (no-prefix) changes are resolved or explicitly deferred with justification
+- [ ] All Required (no-prefix) changes are resolved, or the authority named in the profile accepted the risk
+- [ ] The reviewer did not contribute to the candidate or edit it
+- [ ] The Verify report matches the reviewed revision
 - [ ] Tests pass
 - [ ] Build succeeds
 - [ ] The verification story is documented (what changed, how it was verified)

@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "instructions": [
+    "AGENTS.md",
+    "CONTRIBUTING.md"
+  ],
+  "product": {
+    "type": "game",
+    "capabilities": []
+  },
+  "artifacts": {
+    "idea": {
+      "path": "docs/ideas/short-title.md"
+    },
+    "spec": {
+      "path": "docs/specs/SPEC-NNNN-short-title.md",
+      "template": "docs/specs/template.md"
+    },
+    "plan": {
+      "path": "docs/plans/short-title.md"
+    },
+    "task": {
+      "path": "factory/tasks/TICKET-ID-verb-objective.md",
+      "template": "factory/task.md"
+    },
+    "decision": {
+      "path": "docs/adr/ADR-NNNN-short-title.md",
+      "template": "docs/adr/template.md"
+    },
+    "constraints": {
+      "path": "CONSTRAINTS.md"
+    }
+  },
+  "branch": "type/TICKET-ID/short-description",
+  "checks": {
+    "skills": "factory/check-skills.sh",
+    "contribution-validator-tests": "python3 -m unittest discover -s .github"
+  },
+  "authority": {
+    "spec": "independent PR review",
+    "plan": "independent PR review",
+    "merge": "project owner",
+    "release": "undecided"
+  }
+}

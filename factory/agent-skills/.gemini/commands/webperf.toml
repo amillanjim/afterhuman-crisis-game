@@ -3,6 +3,8 @@ description = "Run a web performance audit via the web-performance-auditor perso
 prompt = """
 /webperf targets web applications specifically. Do not use it for utility libraries, CLIs, or server-only code with no browser-facing output.
 
+This is a **Review** command for products with the `web-ui` capability. Read `factory.json` first and stop if the product does not have it. Report findings without fixing them, and name the stage that owns each one.
+
 ## Determine the mode
 
 Deep mode — activate when any of these is available:
@@ -17,7 +19,9 @@ Quick mode — default when none of the above are available. Scan source code fo
 
 ## Run the audit
 
-Act as the web-performance-auditor persona (agents/web-performance-auditor.md) and follow it exactly. Work from:
+Send only the inputs listed below. Leave out your own findings, results and hints about what to look for.
+
+Start the `web-performance-auditor` agent in a fresh context. If agents are unavailable, use a new session that did not contribute to the candidate and follow agents/web-performance-auditor.md exactly. Work from:
 
 - The files, components, or diff under review
 - Any artifact paths (Lighthouse JSON, PSI JSON, CrUX response, trace) or pasted JSON content
@@ -28,5 +32,5 @@ Return a scorecard (only populated with sourced values — mark unmeasured field
 
 ## Output
 
-Return the full audit report to the user. No synthesis or merge step is needed — this is a single-persona command.
+Return the full audit report to the user and record it with the Review evidence. No synthesis or merge step is needed — this is a single-persona command.
 """

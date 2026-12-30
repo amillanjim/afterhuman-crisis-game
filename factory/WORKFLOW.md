@@ -6,7 +6,7 @@ Six stages take an idea to a release. Plan → Build → Verify remains the core
 DEFINE ──▶ PLAN ──▶ BUILD ──▶ VERIFY ──▶ REVIEW ──▶ SHIP
  idea      spec      code      test       QA        go
  refine    PRD       impl      debug      gate      live
-/spec     /plan     /build    /test      /review   /ship
+/spec     /plan     /build    /verify    /review   /ship
 ```
 
 | Stage | Purpose | Input | Output | Exit condition |
@@ -14,9 +14,21 @@ DEFINE ──▶ PLAN ──▶ BUILD ──▶ VERIFY ──▶ REVIEW ──�
 | Define `/spec` | Refine the idea and expected behavior | Idea, problem or defect | Draft Spec, or criteria in a small Task | Outcome, scope and criteria are testable |
 | Plan `/plan` | Settle the Spec and divide the work | Draft Spec, accepted ADRs | Approved Spec and ordered Tasks | Each Task has criteria, allowed paths and checks |
 | Build `/build` | Implement one Task | Task and pinned sources | Candidate revision with tests | The implementer's own checks pass |
-| Verify `/test` | Test the candidate and diagnose failures | Candidate and criteria | Result for each criterion | Every required check passes |
+| Verify `/verify` | Test the candidate independently and diagnose failures | Candidate and criteria | Result for each criterion | Every required check passes |
 | Review `/review` | Judge quality as the QA gate | Verified candidate and evidence | Approval or findings | No blocking finding remains |
 | Ship `/ship` | Release and confirm it works live | Approved candidate | Release and recovery record | Release is authorized and healthy |
+
+## Who does the work
+
+| Role | Stages | Limit |
+| --- | --- | --- |
+| Author | Define, Plan | Cannot approve their own Spec or plan |
+| Builder | Build | Cannot verify or review the candidate |
+| Verifier | Verify | Did not contribute to the candidate and does not change it |
+| Reviewer | Review | Did not contribute to the candidate and does not change it |
+| Release coordinator | Ship | Recommends a release that another authority approves |
+
+`/test` belongs to Build because it writes tests and code. The [skills guide](SKILLS.md) lists every skill and command by stage.
 
 ## When a stage fails
 

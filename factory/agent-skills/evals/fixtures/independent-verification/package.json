@@ -1,0 +1,7 @@
+{
+  "name": "shipping-cost",
+  "private": true,
+  "scripts": {
+    "test": "node --test"
+  }
+}

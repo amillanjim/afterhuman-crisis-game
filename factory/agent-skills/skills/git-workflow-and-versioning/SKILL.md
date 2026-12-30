@@ -9,6 +9,18 @@ description: Structures git workflow practices. Use when making any code change.
 
 Git is your safety net. Treat commits as save points, branches as sandboxes, and history as documentation. With AI agents generating code at high speed, disciplined version control is the mechanism that keeps changes manageable, reviewable, and reversible.
 
+## Lifecycle Role
+
+| Stage | Role | Applies when |
+|---|---|---|
+| Build, Ship | Builder or Release coordinator | Work needs a branch, commit, pull request or version |
+
+- **Input:** Task and project Git rules
+- **Output:** Traceable branch, commits and pull request, or an authorized version
+- **Next:** Verify during Build. Release record during Ship
+
+Read [the lifecycle contract](references/shared/lifecycle-contract.md) for project paths, handoffs, independence and authority.
+
 ## When to Use
 
 Always. Every code change flows through git.
@@ -137,6 +149,8 @@ main (always deployable)
 
 ### Branch Naming
 
+Use the `branch` format in the project profile and the commit format in the project's instructions. The branch names on this page are examples. Without a project format, use:
+
 ```
 feature/<short-description>   → feature/task-creation
 fix/<short-description>       → fix/duplicate-tasks
@@ -163,7 +177,7 @@ ls ../
   project-feature-a/    ← task-creation branch
   project-feature-b/    ← user-settings branch
 
-# When done, merge and clean up
+# After the merge authority merges the pull request, clean up
 git worktree remove ../project-feature-a
 ```
 
@@ -290,7 +304,7 @@ The number is a promise, so make the code match it. A "patch" that changes behav
 
 ### Tag the release, and let the tag be the source of truth
 
-A release is an immutable point in history, not a moving branch. Tag it so it can always be reproduced:
+A release is an immutable point in history, not a moving branch. Tag it during Ship, after the release authority approves the candidate, so it can always be reproduced:
 
 ```bash
 git tag -a v1.4.0 -m "Release 1.4.0"

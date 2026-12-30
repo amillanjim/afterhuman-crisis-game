@@ -9,6 +9,18 @@ description: Delivers changes incrementally in thin, verifiable slices. Use when
 
 Build in thin vertical slices — implement one piece, test it, verify it, then expand. Avoid implementing an entire feature in one pass. Each increment should leave the system in a working, testable state. This is the execution discipline that makes large features manageable.
 
+## Lifecycle Role
+
+| Stage | Role | Applies when |
+|---|---|---|
+| Build | Builder | A Task is ready to implement |
+
+- **Input:** One Task with allowed paths and criteria
+- **Output:** Candidate revision, built in small steps
+- **Next:** `independent-verification` by another agent
+
+Read [the lifecycle contract](references/shared/lifecycle-contract.md) for project paths, handoffs, independence and authority.
+
 ## When to Use
 
 - Implementing any multi-file change
@@ -23,7 +35,7 @@ Build in thin vertical slices — implement one piece, test it, verify it, then 
 ```
 ┌──────────────────────────────────────┐
 │                                      │
-│   Implement ──→ Test ──→ Verify ──┐  │
+│   Implement ──→ Test ──→ Check ───┐  │
 │       ▲                           │  │
 │       └───── Commit ◄─────────────┘  │
 │              │                       │
@@ -35,9 +47,9 @@ Build in thin vertical slices — implement one piece, test it, verify it, then 
 
 For each slice:
 
-1. **Implement** the smallest complete piece of functionality
-2. **Test** — run the test suite (or write a test if none exists)
-3. **Verify** — confirm the slice works as expected (tests pass, build succeeds, manual check)
+1. **Implement** the smallest complete piece of functionality, starting with a failing test (see `test-driven-development`)
+2. **Test** — run the affected tests, then the test suite
+3. **Check** — confirm the slice works as expected (tests pass, build succeeds, manual check). This is your own check, not independent verification
 4. **Commit** -- save your progress with a descriptive message (see `git-workflow-and-versioning` for atomic commit guidance)
 5. **Move to the next slice** — carry forward, don't restart
 
@@ -243,7 +255,10 @@ After completing all increments for a task:
 - [ ] The build is clean
 - [ ] The feature works end-to-end as specified
 - [ ] No uncommitted changes remain
+- [ ] Every changed path is allowed by the task
+- [ ] The handoff names the base and candidate revisions, results, gaps and risks
+- [ ] The next stage is independent verification, and the task is not reported as complete
 
 ## See Also
 
-Per-increment verification is the local check. Before declaring a task done, apply the project-wide Definition of Done as the final gate, the standing bar every increment clears regardless of the task. See `references/shared/definition-of-done.md`.
+Per-increment verification is the local check. Before handing a task over, apply the parts of the project-wide Definition of Done that Build can satisfy, the standing bar every increment clears regardless of the task. See `references/shared/definition-of-done.md`.

@@ -32,12 +32,13 @@ user → code-reviewer → report → user
 A slash command that wraps one persona with the project's skills. Saves the user from re-explaining the workflow every time.
 
 ```
+/verify → verifier (with independent-verification skill) → report
 /review → code-reviewer (with code-review-and-quality skill) → report
 ```
 
 **Use when:** the same single-persona invocation happens repeatedly with the same setup.
 
-**Examples in this repo:** `/review`, `/test`, `/code-simplify`.
+**Examples in this repo:** `/verify`, `/review`, `/webperf`, `/a11y`.
 
 **Cost:** same as direct invocation. The slash command is just a saved prompt.
 
@@ -80,7 +81,7 @@ If any answer is "no," fall back to direct invocation or a single-persona comman
 The user runs slash commands in a defined order, carrying context (or commit history) between them. There is no orchestrator agent — the user IS the orchestrator.
 
 ```
-user runs:  /spec  →  /plan  →  /build  →  /test  →  /review  →  /ship
+user runs:  /spec  →  /plan  →  /build  →  /verify  →  /review  →  /ship
 ```
 
 **Use when:** the workflow has dependencies (each step needs the previous step's output) and human judgment between steps adds value.
@@ -322,6 +323,8 @@ An agent that calls `/spec`, then `/plan`, then `/build`, etc. on the user's beh
 - Each hand-off summarizes context — accumulated drift over a long pipeline
 - Doubles token cost: orchestrator turn + sub-agent turn for every step
 - Removes user agency at exactly the points where judgment matters most
+
+`/build auto` is a bounded exception. It works from an approved plan, gives each verifier the original records instead of a summary, and stops when a decision is needed.
 
 **What to do instead:** keep the user as the orchestrator. Document the recommended sequence in `README.md` and let users invoke it.
 
