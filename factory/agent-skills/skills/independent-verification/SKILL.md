@@ -29,6 +29,37 @@ Read [the lifecycle contract](references/shared/lifecycle-contract.md) for proje
 
 **When NOT to use:** You planned the fix, wrote the code or edited the candidate. Hand it to another agent. Use `test-driven-development` to write tests and code, and `code-review-and-quality` to judge a candidate that already passed.
 
+## Start This Stage
+
+This skill covers the **Verify** stage and has two parts. If you received the brief below, you are the Verifier: go to [The Verification Process](#the-verification-process). Otherwise you are starting the stage: follow these steps and leave the judgment to the Verifier.
+
+Read `factory.json` and the project instructions first, following the lifecycle contract.
+
+1. **Collect the inputs.** Read only the Task and project records. Do not open the code, the diff or the tests in this session. Find the Task, its criteria and Spec revision, the applicable rules, and the base and candidate revisions. If the Task came from an approved plan, include its approved entry from the base revision or the approving pull request. Report `BLOCKED` if one is missing.
+2. **Start the Verifier in a fresh context**, even if this session did not build the candidate. Use a separate agent if your host can start one, or a new session. If neither is possible, report `BLOCKED`. When the host offers a mode without file editing that can still run the checks, use it.
+   Send only this brief, with the placeholders filled in:
+
+   ```text
+   Verify this candidate.
+   Role: <absolute path to this skill's references/shared/role-verifier.md>
+   Skill: <absolute path to this SKILL.md>
+   Repository: <path>
+   Task: <path or link>
+   Spec: <path or link and revision, or "in the Task">
+   Approved plan entry: <location in the base revision or approving pull request, or "none">
+   Rules: <instruction files and accepted decisions that apply>
+   Checks: <the project's commands>
+   Base: <revision>
+   Candidate: <revision>
+   ```
+
+   Point to the records instead of summarizing them. Do not add what to look for, suspected defects, test gaps, results or opinions, because hints make the judgment less independent. Leave out what the Builder claims.
+3. **Confirm that the candidate did not change.** Compare the revision and `git status --porcelain` from before and after. Discard the verdict if the Verifier changed the candidate, and start again with a new Verifier.
+4. **Report the verdict as returned.** Do not soften it or fill its gaps. Record it where the lifecycle contract says, with the Verifier and candidate revision.
+5. **Route the result.** On a pass, the next stage is Review. On a failure, return it to the stage that owns it. Do not fix it here.
+
+The [verifier role](references/shared/role-verifier.md) holds the Verifier's limits and output.
+
 ## The Verification Process
 
 ### Step 1: Confirm independence and inputs

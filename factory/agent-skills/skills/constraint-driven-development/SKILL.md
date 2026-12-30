@@ -36,7 +36,7 @@ Apply this skill when:
 - An agent is producing volume nobody is reading line by line
 - CI has checks but nobody can say which ones block a merge and which ones are decoration
 - Coverage, performance, or accessibility numbers get argued about per-PR instead of decided once
-- You're about to run `/build auto` or any autonomous loop, and the only thing standing between it and main is a test suite the agent also wrote
+- You're about to build a whole plan or run any autonomous loop, and the only thing standing between it and main is a test suite the agent also wrote
 
 **When NOT to use:**
 
@@ -47,7 +47,16 @@ Apply this skill when:
 
 ## Loading Constraints
 
-The interview needs a live user. **Don't run it in non-interactive contexts** (CI, `/loop`, autonomous runs). If constraints are missing and you're in one of those, apply the Floor below, note that you did, and flag the rest for a human.
+The interview needs a live user. **Don't run it in non-interactive contexts** (CI, scheduled or autonomous runs). If constraints are missing and you're in one of those, apply the Floor below, note that you did, and flag the rest for a human.
+
+## Choose the Task
+
+- **Set up the bar** (default). Follow the process below. In Define, detect the stack, interview the user and write the record at the profile's `constraints` path. Stop there and present it for approval by the plan authority. Installing and placing the checks changes the project, so carry that out as a Build Task and hand the result to an independent verifier.
+- **Check.** Run the current constraints against this branch and report.
+- **Guard.** Inspect the diff for a weakened bar, as in Step 6.
+- **Ratchet.** Record today's measured values as the floor that must not fall, as in Step 7.
+
+Check only dimensions that the product's capabilities support. Once agreed, only the plan authority can relax a constraint.
 
 ## The Process
 
@@ -62,7 +71,7 @@ Never ask what you can read. Before the first question, gather:
 | Existing linters | `eslint.config.*`, `biome.json`, `.ruff.toml` |
 | Coverage today | `coverage/` output, or run the suite once |
 | CI | `.github/workflows/`, `.gitlab-ci.yml` |
-| Agent harness | `.claude/`, `.codex/`, `AGENTS.md` |
+| Agent instructions | `AGENTS.md` and any instruction files for specific hosts |
 
 Report what you found in two lines, then ask only what's left.
 
@@ -210,13 +219,13 @@ The commands now live in two places — the `Checked by` column in `CONSTRAINTS.
 
 The single biggest mistake is running everything everywhere. A check that stalls the agent gets switched off, and a gate people switched off is worse than no gate, because the bar still looks like it exists.
 
-| Phase | Command | What runs | Budget |
-|-------|---------|-----------|--------|
-| BUILD | `/build` | Types, lint, secrets, the floor | under 5s, changed file only |
-| BUILD, before handoff | `/build` | Related tests, coverage on changed lines | under 90s |
-| VERIFY | `/verify` | Every constraint that applies, run by an independent agent | minutes |
-| REVIEW | `/review` | The guards below, against the base revision | minutes |
-| SHIP | `/ship` | Direction checks, no regressions | CI |
+| Stage | What runs | Budget |
+|-------|-----------|--------|
+| Build | Types, lint, secrets, the floor | under 5s, changed file only |
+| Build, before handoff | Related tests, coverage on changed lines | under 90s |
+| Verify | Every constraint that applies, run by an independent agent | minutes |
+| Review | The guards below, against the base revision | minutes |
+| Ship | Direction checks, no regressions | CI |
 
 Two rules that keep this tolerable:
 

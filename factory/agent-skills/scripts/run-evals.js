@@ -17,10 +17,10 @@
  *     - Rank-1 ratchet: --min-rank1 <pct> fails when routing quality drops
  *       below the checked-in CI baseline.
  *   Tier 3 (opt-in, costs tokens, never in CI):
- *     node scripts/run-evals.js --behavioral <skill> [--dry-run]
- *     Runs each behavioral eval through headless `claude` in a throwaway
+ *     node scripts/run-evals.js --behavioral <skill> --agent-command '<command>' [--dry-run]
+ *     Runs each behavioral eval through the agent you configure, in a throwaway
  *     workspace. Execution evals materialize files[] fixtures and grade the
- *     full stream-json trace; dialogue evals need no fixture and grade the
+ *     transcript with the resulting Git changes; dialogue evals need no fixture and grade the
  *     conversational turns. --dry-run prints the plan without executing.
  *
  * Zero dependencies. Exit code 1 on any error-level failure.
@@ -32,10 +32,10 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { parseFrontmatter } = require('./lib/skill-lint');
-const { executionFailure } = require('./lib/execution-status');
+const { runAgent, runGrader, workspaceEvidence } = require('./lib/agent-command');
 const { stageSkillResources } = require('./lib/skill-resources');
 const { execFileSync } = require('child_process');
-const { saveRecord, gradeRecorded, runRegrade, claudeVersion, validateEval, listStaged } = require('./lib/behavioral-record');
+const { saveRecord, gradeRecorded, runRegrade, validateEval, listStaged } = require('./lib/behavioral-record');
 
 const ROOT = path.join(__dirname, '..');
 const SKILLS_DIR = path.join(ROOT, 'skills');
@@ -45,15 +45,6 @@ const RESULTS_DIR = path.join(ROOT, 'evals', 'results');
 
 const EXECUTOR_TIMEOUT_MS = 15 * 60 * 1000;
 const GRADER_TIMEOUT_MS = 5 * 60 * 1000;
-
-// Tools the Tier-3 executor may use inside its throwaway workspace. Edits are
-// auto-accepted (acceptEdits) and these tools are pre-approved so the agent
-// can perform the skill instead of narrating it. Tier 3 is opt-in and spends
-// tokens; review this list if your fixtures invoke anything unusual.
-const EXECUTOR_TOOLS = 'Read,Glob,Grep,Edit,Write,Bash,WebFetch,WebSearch';
-
-// Keeps the contributor's ~/.claude (CLAUDE.md, rules, skills, plugins, hooks, MCP) out of scored runs.
-const ISOLATION_FLAGS = ['--setting-sources', '', '--strict-mcp-config', '--disable-slash-commands'];
 
 // Required minimums per case file (evals/README.md).
 const MIN_POSITIVE = 3;
@@ -449,7 +440,7 @@ function runDeterministic(minRank1) {
   process.exit(errors ? 1 : 0);
 }
 
-// ---------- tier 3 (opt-in, via claude -p) ----------
+// ---------- tier 3 (opt-in, through the configured agent) ----------
 
 function materializeWorkspace(ev) {
   // Fresh throwaway project dir per eval; fixtures (if any) copied in so the
@@ -556,19 +547,6 @@ function parseGrading(raw, expectations, onInvalid = () => {}) {
   return g;
 }
 
-function extractExecutorModel(trace) {
-  for (const line of trace.split('\n')) {
-    if (!line.trim()) continue;
-    try {
-      const event = JSON.parse(line);
-      if (event.type === 'system' && event.subtype === 'init') {
-        return event.model || null;
-      }
-    } catch { continue; }
-  }
-  return null;
-}
-
 function clearGradingSlot(base) {
   for (const suffix of ['grading.json', 'grading.raw.txt', 'grading.error.txt', 'execution.raw.txt', 'execution.error.txt']) {
     fs.rmSync(`${base}.${suffix}`, { force: true });
@@ -590,7 +568,7 @@ function persistGradingOutcome(base, grading, raw, runMeta) {
 // resolve to files outside the project tree for both reads and writes.
 const VALID_SKILL_NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
-// Why a claude subprocess failed: Node's error code (a timeout, a missing
+// Why an agent process failed: Node's error code (a timeout, a missing
 // binary), else the signal that killed it (the OOM killer sends SIGKILL and
 // leaves code unset and status null), else its exit status.
 function processFailure(error) {
@@ -599,7 +577,7 @@ function processFailure(error) {
   return `${reason}: ${error.message}`;
 }
 
-function gradeTrace(trace, ev, model) {
+function gradeTrace(trace, ev, agent) {
   const kind = ev.kind || 'execution';
   const gradingInstructions = kind === 'dialogue'
     ? [
@@ -608,7 +586,8 @@ function gradeTrace(trace, ev, model) {
     ]
     : [
       'You are grading an agent execution trace against explicit expectations.',
-      'The trace is stream-json: it includes tool calls and results. Judge what the agent actually did (tool calls, file edits, command runs), not what it merely claims in prose.',
+      'The trace holds the agent\'s transcript, whose format depends on the agent, and then the Git changes it left in the workspace. Judge what the agent actually did, not what it merely claims in prose.',
+      'Fail an expectation when neither part shows it, or when the transcript shows that the run stopped early or was denied a permission it needed.',
     ];
   const graderPrompt = [
     ...gradingInstructions,
@@ -622,7 +601,7 @@ function gradeTrace(trace, ev, model) {
   // argv, or it would blow past the OS argument-size limit (E2BIG).
   let raw;
   try {
-    raw = execFileSync('claude', ['-p', ...ISOLATION_FLAGS, ...(model ? ['--model', model] : [])], { input: graderPrompt, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024, timeout: GRADER_TIMEOUT_MS });
+    raw = runGrader(agent.graderCommand, { input: graderPrompt, model: agent.model, maxBuffer: 16 * 1024 * 1024, timeout: GRADER_TIMEOUT_MS });
   } catch (error) {
     // A timeout or crash is an ungraded outcome, not an exception: callers
     // keep the evidence (the run's trace, a record's attempt) and continue.
@@ -639,7 +618,8 @@ function gradeTrace(trace, ev, model) {
   return { raw, grading, ...(!grading ? { gradingError } : {}) };
 }
 
-function runBehavioral(skillName, dryRun, { record = false, model, evalId = null } = {}) {
+function runBehavioral(skillName, dryRun, { record = false, agent, evalId = null } = {}) {
+  const { model } = agent;
   if (!skillName || !VALID_SKILL_NAME.test(skillName)) {
     console.error(`Invalid skill name: "${skillName}" — must be kebab-case (e.g. "my-skill")`);
     process.exit(1);
@@ -665,7 +645,10 @@ function runBehavioral(skillName, dryRun, { record = false, model, evalId = null
     console.error(`"${skillName}" has no behavioral eval id=${evalId}`);
     process.exit(1);
   }
-  const version = record && !dryRun ? claudeVersion() : null;
+  if (!dryRun && !agent.command) {
+    console.error('Behavioral evals need an agent. Pass --agent-command or set AGENT_EVAL_COMMAND (see evals/README.md)');
+    process.exit(1);
+  }
   if (!dryRun) fs.mkdirSync(RESULTS_DIR, { recursive: true });
   let failures = 0;
 
@@ -687,7 +670,7 @@ function runBehavioral(skillName, dryRun, { record = false, model, evalId = null
       const artifact = kind === 'dialogue'
         ? 'dialogue transcript; no fixture required'
         : `execution trace in workspace + ${fixtures} fixture(s)`;
-      console.log(`[dry-run] eval ${ev.id}: ${artifact}; claude -p --setting-sources "" --strict-mcp-config --disable-slash-commands --verbose --output-format stream-json --permission-mode acceptEdits --allowedTools ${EXECUTOR_TOOLS} --add-dir <staged skill resources> --append-system-prompt <${skillName}/SKILL.md> < prompt-on-stdin`);
+      console.log(`[dry-run] eval ${ev.id}: ${artifact}; ${agent.command || '<agent command>'} < skill and prompt on stdin`);
       if (model) console.log(`[dry-run] executor and grader model: ${model}`);
       if (record) console.log('[dry-run] save generation record before grading, listing the staged skill resources');
       continue;
@@ -698,12 +681,8 @@ function runBehavioral(skillName, dryRun, { record = false, model, evalId = null
       ? fs.mkdtempSync(path.join(os.tmpdir(), 'agent-skills-dialogue-eval-'))
       : materializeWorkspace(ev);
     console.log(`eval ${ev.id}: executing ${kind} eval in ${workspace} ...`);
-    // stream-json + verbose captures the full transcript. Execution grading
-    // uses tool calls as evidence; dialogue grading uses conversational turns.
-    // An explicit permission mode + tool allowlist lets the agent actually
-    // edit files and run commands in the throwaway workspace; without it,
-    // headless denials would force the exact narrate-instead-of-perform
-    // failure mode that trace grading exists to catch.
+    // The configured command decides what the agent may do. It must be able to
+    // edit files and run commands here, or execution evals only get prose.
     let resources;
     try {
     resources = stageSkillResources(ROOT, skillName);
@@ -717,24 +696,20 @@ function runBehavioral(skillName, dryRun, { record = false, model, evalId = null
       `Follow this skill exactly:\n\n${skillText}`,
     ].join('\n\n');
     const startedAt = new Date().toISOString();
+    const baseline = kind === 'dialogue' ? null
+      : execFileSync('git', ['rev-parse', 'HEAD'], { cwd: workspace, encoding: 'utf8' }).trim();
     let trace;
     let executorError;
     try {
-      trace = execFileSync(
-        'claude',
-        ['-p', ...ISOLATION_FLAGS, '--verbose', '--output-format', 'stream-json',
-          '--permission-mode', 'acceptEdits',
-          '--allowedTools', EXECUTOR_TOOLS,
-          '--add-dir', resources.root,
-          '--append-system-prompt', skillPrompt,
-          ...(model ? ['--model', model] : [])],
-        { input: ev.prompt, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, cwd: workspace, timeout: EXECUTOR_TIMEOUT_MS },
-      );
+      trace = runAgent(agent.command, {
+        step: 'executor', input: `${skillPrompt}\n\nUser request:\n\n${ev.prompt}`, model,
+        resources: resources.root, maxBuffer: 64 * 1024 * 1024, cwd: workspace, timeout: EXECUTOR_TIMEOUT_MS,
+      });
     } catch (error) {
       trace = String(error.stdout || '');
       executorError = error;
     }
-    const failure = executorError ? processFailure(executorError) : executionFailure(trace);
+    const failure = executorError ? processFailure(executorError) : trace.trim() ? null : 'the agent produced no output';
     if (failure) {
       fs.writeFileSync(`${base}.execution.raw.txt`, trace);
       fs.writeFileSync(`${base}.execution.error.txt`, `${failure}\n${executorError?.stderr || ''}`);
@@ -742,17 +717,17 @@ function runBehavioral(skillName, dryRun, { record = false, model, evalId = null
       failures++;
       continue;
     }
+    if (baseline) trace = `AGENT TRANSCRIPT\n${trace}\n\nWORKSPACE AFTER THE RUN\n${workspaceEvidence(workspace, baseline)}`;
     const saved = record ? saveRecord(base, {
       skill_name: skillName, skill_text: skillText, eval: ev, trace,
-      run: { timestamp: startedAt, requested_model: model || null,
-        executor_model: extractExecutorModel(trace), claude_version: version },
+      run: { timestamp: startedAt, agent_command: agent.command, requested_model: model || null },
       // Every file staged for the executor (#584), relative to the staged root, with its digest.
       staged,
     }) : null;
     if (saved) console.log(`record saved -> ${saved.file}`);
     const { raw, grading, gradingError, graderError } = saved
-      ? gradeRecorded(saved.file, saved.record, ev, model, false, gradeTrace)
-      : gradeTrace(trace, ev, model);
+      ? gradeRecorded(saved.file, saved.record, ev, agent, false, gradeTrace)
+      : gradeTrace(trace, ev, agent);
     if (graderError) {
       // A grader timeout or crash after a paid executor run: keep the trace
       // and whatever the grader printed, then move on to the next eval.
@@ -764,8 +739,8 @@ function runBehavioral(skillName, dryRun, { record = false, model, evalId = null
       continue;
     }
     const runMeta = {
-      executor_model: extractExecutorModel(trace),
-      grader_model: 'unknown',
+      agent_command: agent.command,
+      grader_command: agent.graderCommand,
       ...(model ? { requested_model: model } : {}),
       timestamp: new Date().toISOString(),
     };
@@ -797,6 +772,7 @@ function main(args = process.argv.slice(2)) {
   const booleanOptions = new Set(['--dry-run', '--record']);
   const knownOptions = new Set([
     ...booleanOptions, '--behavioral', '--eval', '--min-rank1', '--regrade', '--rubric', '--model',
+    '--agent-command', '--grader-command',
   ]);
   const seen = new Set();
   for (let i = 0; i < args.length; i++) {
@@ -836,18 +812,24 @@ function main(args = process.argv.slice(2)) {
   const modelIdx = args.indexOf('--model');
   const record = args.includes('--record');
   const dryRun = args.includes('--dry-run');
-  for (const flag of ['--regrade', '--rubric', '--model']) {
+  for (const flag of ['--regrade', '--rubric', '--model', '--agent-command', '--grader-command']) {
     const index = args.indexOf(flag);
     if (index !== -1 && (!args[index + 1] || args[index + 1].startsWith('--'))) {
       throw new Error(`${flag} requires a value`);
     }
   }
   const model = modelIdx === -1 ? undefined : args[modelIdx + 1];
+  const option = (flag, variable) => (args.includes(flag) ? args[args.indexOf(flag) + 1] : process.env[variable]) || undefined;
+  const command = option('--agent-command', 'AGENT_EVAL_COMMAND');
+  const agent = { command, graderCommand: option('--grader-command', 'AGENT_EVAL_GRADER_COMMAND') || command, model };
+  if ((args.includes('--agent-command') || args.includes('--grader-command')) && bIdx === -1 && replayIdx === -1) {
+    throw new Error('--agent-command and --grader-command apply only to --behavioral and --regrade');
+  }
   if (replayIdx !== -1) {
     if (bIdx !== -1 || record || rubricIdx === -1 || args.includes('--min-rank1')) {
       throw new Error('--regrade requires --rubric and cannot be combined with --behavioral, --record or --min-rank1');
     }
-    process.exit(runRegrade(args[replayIdx + 1], args[rubricIdx + 1], { dryRun, model }, gradeTrace));
+    process.exit(runRegrade(args[replayIdx + 1], args[rubricIdx + 1], { dryRun, agent }, gradeTrace));
   }
   if (rubricIdx !== -1 || ((record || model) && bIdx === -1)) {
     throw new Error('--record and --model require --behavioral; --rubric requires --regrade');
@@ -871,7 +853,7 @@ function main(args = process.argv.slice(2)) {
       console.error('--min-rank1 applies only to deterministic evals');
       process.exit(1);
     }
-    runBehavioral(args[bIdx + 1], dryRun, { record, model, evalId });
+    runBehavioral(args[bIdx + 1], dryRun, { record, agent, evalId });
   } else {
     runDeterministic(minRank1);
   }
@@ -881,4 +863,4 @@ if (require.main === module) {
   try { main(); } catch (error) { console.error(error.message); process.exitCode = 1; }
 }
 
-module.exports = { materializeWorkspace, parseGrading, clearGradingSlot, persistGradingOutcome, extractExecutorModel };
+module.exports = { materializeWorkspace, parseGrading, clearGradingSlot, persistGradingOutcome };

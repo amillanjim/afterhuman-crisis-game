@@ -8,7 +8,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const test = require('node:test');
-const { materializeWorkspace, parseGrading, clearGradingSlot, persistGradingOutcome, extractExecutorModel } = require('./run-evals');
+const { materializeWorkspace, parseGrading, clearGradingSlot, persistGradingOutcome } = require('./run-evals');
 const { stageSkillResources } = require('./lib/skill-resources');
 
 const RUNNER = path.join(__dirname, 'run-evals.js');
@@ -81,7 +81,7 @@ function runBehavioralWithGrading(root, raw, options = {}) {
     fs.mkdirSync(path.dirname(path.join(root, rel)), { recursive: true });
     fs.writeFileSync(path.join(root, rel), content);
   }
-  const stub = path.join(root, 'stub-claude.cjs');
+  const stub = path.join(root, 'stub-agent.cjs');
   fs.writeFileSync(stub, `
     const assert = require('node:assert/strict');
     const fs = require('node:fs');
@@ -94,18 +94,19 @@ function runBehavioralWithGrading(root, raw, options = {}) {
       return dir;
     };
     require('child_process').execFileSync = (command, args, settings) => {
-      if (command !== 'claude') return execute(command, args, settings);
-      const executor = args.includes('--output-format');
-      fs.appendFileSync(${JSON.stringify(path.join(root, 'claude-calls.txt'))}, executor ? 'executor\\n' : 'grader\\n');
-      fs.appendFileSync(${JSON.stringify(path.join(root, 'claude-args.jsonl'))}, JSON.stringify(args) + '\\n');
+      if (command !== 'test-agent --run') return execute(command, args, settings);
+      assert.equal(settings.shell, true);
+      const executor = settings.env.AGENT_EVAL_STEP === 'executor';
+      fs.appendFileSync(${JSON.stringify(path.join(root, 'agent-calls.txt'))}, executor ? 'executor\\n' : 'grader\\n');
+      fs.appendFileSync(${JSON.stringify(path.join(root, 'agent-cwd.jsonl'))}, JSON.stringify({ cwd: settings.cwd, files: fs.readdirSync(settings.cwd) }) + '\\n');
       if (executor) { ${options.onExecute || ''} }
       if (executor && ${JSON.stringify(Boolean(options.error))}) throw Object.assign(new Error('executor failed'), ${JSON.stringify(options.error || {})});
-      return executor ? ${JSON.stringify(options.trace ?? '{"type":"result","subtype":"success","is_error":false,"result":"done"}\n')} : ${JSON.stringify(raw)};
+      return executor ? ${JSON.stringify(options.trace ?? 'done\n')} : ${JSON.stringify(raw)};
     };
   `);
   return spawnSync(process.execPath, [
     '--require', stub, path.join(root, 'scripts', 'run-evals.js'),
-    '--behavioral', 'alpha-skill', ...args,
+    '--behavioral', 'alpha-skill', '--agent-command', 'test-agent --run', ...args,
   ], { cwd: root, encoding: 'utf8' });
 }
 
@@ -113,41 +114,75 @@ const passingGrading = JSON.stringify({
   expectations: [{ id: 1, text: 'check', passed: true, evidence: 'observed' }],
   summary: { passed: 1, failed: 0, total: 1, pass_rate: 1 },
 });
-const terminal = { type: 'result', subtype: 'success', is_error: false };
-const call = { type: 'assistant', message: { content: [{ type: 'tool_use', name: 'Bash', id: 'test', input: {} }] } };
-const returned = (id, is_error = false) => ({ type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: id, is_error }] } });
-const traceOf = (...events) => events.map((event) => JSON.stringify(event)).join('\n') + '\n';
 
-for (const [name, trace] of Object.entries({
-  'terminal error': traceOf({ type: 'result', subtype: 'error_max_turns', is_error: true }),
-  'missing terminal': traceOf(call),
-  'implicit success': traceOf({ type: 'result', subtype: 'success' }),
-  'stale terminal': traceOf(terminal, call),
-  'permission denial': traceOf({ ...terminal, permission_denials: [{ tool_name: 'Read' }] }),
-  'pending tool': traceOf(call, terminal),
-  'unmatched return': traceOf(returned('unknown'), terminal),
-  'malformed event': 'null\n',
-  'invalid JSON': 'not JSON\n',
-  'null assistant message': traceOf({ type: 'assistant', message: null }, terminal),
-  'array assistant message': traceOf({ type: 'assistant', message: [] }, terminal),
-  'null assistant content': traceOf({ type: 'assistant', message: { content: null } }, terminal),
-  'object assistant content': traceOf({ type: 'assistant', message: { content: { type: 'tool_use', id: 'hidden' } } }, terminal),
-  'null user message': traceOf({ type: 'user', message: null }, terminal),
-  'null content block': traceOf({ type: 'assistant', message: { content: [null] } }, terminal),
-})) {
+for (const [name, trace, error] of [
+  ['no output', '', null],
+  ['only blank output', ' \n\t\n', null],
+  ['a failed exit', 'partial', { status: 2, stdout: 'partial' }],
+]) {
   test(`does not grade an incomplete execution: ${name}`, () => {
     const root = makeSandbox();
     try {
-      const result = runBehavioralWithGrading(root, passingGrading, { trace });
+      const result = runBehavioralWithGrading(root, passingGrading, { trace, error });
       assert.equal(result.status, 1, result.stdout + result.stderr);
       assert.match(result.stdout, /execution incomplete/);
       const base = path.join(root, 'evals/results/alpha-skill.eval-1');
       assert.equal(fs.existsSync(`${base}.grading.json`), false);
       assert.equal(fs.readFileSync(`${base}.execution.raw.txt`, 'utf8'), trace);
-      assert.equal(fs.readFileSync(path.join(root, 'claude-calls.txt'), 'utf8'), 'executor\n');
+      assert.equal(fs.readFileSync(path.join(root, 'agent-calls.txt'), 'utf8'), 'executor\n');
     } finally { fs.rmSync(root, { recursive: true, force: true }); }
   });
 }
+
+test('behavioral evals need a configured agent', () => {
+  const root = makeSandbox();
+  try {
+    writeSkill(root, 'alpha-skill', 'Handles alpha widgets.');
+    writeJson(path.join(root, 'evals/cases/alpha-skill.json'), completeCase('alpha-skill', 'change alpha widget'));
+    const env = { ...process.env };
+    delete env.AGENT_EVAL_COMMAND;
+    const result = spawnSync(process.execPath, [path.join(root, 'scripts/run-evals.js'), '--behavioral', 'alpha-skill'], { cwd: root, encoding: 'utf8', env });
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /--agent-command or set AGENT_EVAL_COMMAND/);
+    assert.equal(fs.existsSync(path.join(root, 'evals/results')), false);
+  } finally { fs.rmSync(root, { recursive: true, force: true }); }
+});
+
+// No stub here: a real command in a shell stands in for any coding agent.
+test('any command that reads stdin and prints a transcript can run and grade an eval', () => {
+  const root = makeSandbox();
+  try {
+    writeSkill(root, 'alpha-skill', 'Handles alpha widgets.');
+    writeJson(path.join(root, 'evals/cases/alpha-skill.json'), completeCase('alpha-skill', 'change alpha widget'));
+    const agent = path.join(root, 'agent.cjs');
+    fs.writeFileSync(agent, `
+      const fs = require('node:fs');
+      const input = fs.readFileSync(0, 'utf8');
+      if (process.env.AGENT_EVAL_STEP === 'grader') {
+        fs.writeFileSync(${JSON.stringify(path.join(root, 'grader-input.txt'))}, input);
+        process.stdout.write(${JSON.stringify(passingGrading)});
+      } else {
+        fs.writeFileSync(${JSON.stringify(path.join(root, 'executor-input.txt'))}, input);
+        fs.writeFileSync('result.txt', 'made by the agent');
+        fs.appendFileSync('project/context.txt', 'committed change\\n');
+        const git = (...args) => require('node:child_process').execFileSync('git', args);
+        git('add', 'project');
+        git('commit', '--quiet', '-m', 'agent commit');
+        console.log('plain text from ' + process.env.AGENT_EVAL_MODEL + ' ' + fs.existsSync(process.env.AGENT_EVAL_RESOURCES));
+      }
+    `);
+    const result = spawnSync(process.execPath, [path.join(root, 'scripts/run-evals.js'), '--behavioral', 'alpha-skill', '--model', 'some-model'],
+      { cwd: root, encoding: 'utf8', env: { ...process.env, AGENT_EVAL_COMMAND: `"${process.execPath}" "${agent}" | cat` } });
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    const executor = fs.readFileSync(path.join(root, 'executor-input.txt'), 'utf8');
+    assert.match(executor, /Follow this skill exactly:[\s\S]*name: alpha-skill[\s\S]*User request:\s+Inspect the attached project/);
+    const grader = fs.readFileSync(path.join(root, 'grader-input.txt'), 'utf8');
+    assert.match(grader, /plain text from some-model true/);
+    assert.match(grader, /commit [0-9a-f]+ agent commit/);
+    assert.match(grader, /\+committed change/);
+    assert.match(grader, /\+made by the agent/);
+  } finally { fs.rmSync(root, { recursive: true, force: true }); }
+});
 
 for (const id of [null, 0, 2]) {
   test(id === null ? 'behavioral default grades every case' : `behavioral --eval ${id} grades only the selected case`, () => {
@@ -185,11 +220,9 @@ for (const fail of [false, true]) {
           'references/nested/next.md': 'transitive shared material',
         },
         onExecute: `
-          const index = args.indexOf('--add-dir');
-          assert.notEqual(index, -1, 'resource access must be granted');
-          const staged = args[index + 1];
+          const staged = settings.env.AGENT_EVAL_RESOURCES;
           const skill = path.join(staged, 'skills', 'alpha-skill');
-          const prompt = args[args.indexOf('--append-system-prompt') + 1];
+          const prompt = settings.input;
           assert.ok(prompt.includes('Base directory for this skill: ' + skill));
           assert.ok(prompt.includes('Shared references directory: ' + path.join(staged, 'references')));
           assert.ok(prompt.includes('Read references/shared.md'));
@@ -229,7 +262,7 @@ test('names the signal when the executor is killed', () => {
 test('an incomplete execution saves no record and is not graded', () => {
   const root = makeSandbox();
   try {
-    const result = runBehavioralWithGrading(root, passingGrading, { trace: traceOf(call), args: ['--record'] });
+    const result = runBehavioralWithGrading(root, passingGrading, { trace: '', args: ['--record'] });
     assert.equal(result.status, 1, result.stdout + result.stderr);
     assert.match(result.stdout, /execution incomplete/);
     const results = path.join(root, 'evals/results');
@@ -238,24 +271,11 @@ test('an incomplete execution saves no record and is not graded', () => {
   } finally { fs.rmSync(root, { recursive: true, force: true }); }
 });
 
-test('a returned failed probe can recover before successful completion', () => {
-  const root = makeSandbox();
-  try {
-    const next = { ...call, message: { content: [{ ...call.message.content[0], id: 'green' }] } };
-    const trace = traceOf(call, returned('test', true),
-      { type: 'user', message: { content: 'Continue the repair.' } }, next, returned('green'), terminal,
-      { type: 'system', subtype: 'status', status: 'idle' });
-    const result = runBehavioralWithGrading(root, passingGrading, { trace });
-    assert.equal(result.status, 0, result.stdout + result.stderr);
-    assert.equal(fs.existsSync(path.join(root, 'evals/results/alpha-skill.eval-1.grading.json')), true);
-  } finally { fs.rmSync(root, { recursive: true, force: true }); }
-});
-
 for (const code of ['ETIMEDOUT', 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER']) {
   test(`retains partial execution evidence and continues after ${code}`, () => {
     const root = makeSandbox();
     try {
-      const trace = traceOf(call);
+      const trace = 'partial transcript';
       const result = runBehavioralWithGrading(root, passingGrading,
         { error: { code, stdout: trace, stderr: 'captured diagnostic' }, ids: [1, 2] });
       assert.equal(result.status, 1, result.stdout + result.stderr);
@@ -267,7 +287,7 @@ for (const code of ['ETIMEDOUT', 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER']) {
         assert.match(fs.readFileSync(`${base}.execution.error.txt`, 'utf8'), new RegExp(code));
         assert.match(fs.readFileSync(`${base}.execution.error.txt`, 'utf8'), /captured diagnostic/);
       }
-      assert.equal(fs.readFileSync(path.join(root, 'claude-calls.txt'), 'utf8'), 'executor\nexecutor\n');
+      assert.equal(fs.readFileSync(path.join(root, 'agent-calls.txt'), 'utf8'), 'executor\nexecutor\n');
     } finally { fs.rmSync(root, { recursive: true, force: true }); }
   });
 }
@@ -291,7 +311,7 @@ test('rejects an unknown behavioral case before creating results', () => {
     assert.equal(result.status, 1, result.stdout + result.stderr);
     assert.match(result.stderr, /has no behavioral eval id=99/);
     assert.equal(fs.existsSync(path.join(root, 'evals/results')), false);
-    assert.equal(fs.existsSync(path.join(root, 'claude-calls.txt')), false);
+    assert.equal(fs.existsSync(path.join(root, 'agent-calls.txt')), false);
   } finally { fs.rmSync(root, { recursive: true, force: true }); }
 });
 
@@ -302,7 +322,7 @@ test('a selector does not hide duplicate IDs among unselected cases', () => {
     assert.equal(result.status, 1, result.stdout + result.stderr);
     assert.match(result.stderr, /duplicate behavioral eval id=2/);
     assert.equal(fs.existsSync(path.join(root, 'evals/results')), false);
-    assert.equal(fs.existsSync(path.join(root, 'claude-calls.txt')), false);
+    assert.equal(fs.existsSync(path.join(root, 'agent-calls.txt')), false);
   } finally { fs.rmSync(root, { recursive: true, force: true }); }
 });
 
@@ -389,7 +409,7 @@ test('rejects symlinked resources before execution and removes partial staging',
     const result = runBehavioralWithGrading(root, '{}');
     assert.equal(result.status, 1, result.stdout + result.stderr);
     assert.match(result.stderr, /symbolic link in skill resources/);
-    assert.equal(fs.existsSync(path.join(root, 'claude-calls.txt')), false);
+    assert.equal(fs.existsSync(path.join(root, 'agent-calls.txt')), false);
     assert.equal(fs.existsSync(fs.readFileSync(path.join(root, 'staged-path.txt'), 'utf8')), false);
   } finally { fs.rmSync(root, { recursive: true, force: true }); }
 });
@@ -492,18 +512,16 @@ test('behavioral CLI still publishes valid grading without a rejection diagnosti
   }
 });
 
-test('executor and grader run without the contributor user config', () => {
+test('the grader runs in an empty temporary folder', () => {
   const root = makeSandbox();
   try {
     const result = runBehavioralWithGrading(root, passingGrading, { execution: true });
     assert.equal(result.status, 0, result.stdout + result.stderr);
-    const calls = fs.readFileSync(path.join(root, 'claude-args.jsonl'), 'utf8').trim().split('\n').map((line) => JSON.parse(line));
-    assert.equal(calls.length, 2);
-    for (const args of calls) {
-      assert.equal(args[args.indexOf('--setting-sources') + 1], '', JSON.stringify(args));
-      assert.ok(args.includes('--strict-mcp-config'), JSON.stringify(args));
-      assert.ok(args.includes('--disable-slash-commands'), JSON.stringify(args));
-    }
+    const [executor, grader] = fs.readFileSync(path.join(root, 'agent-cwd.jsonl'), 'utf8').trim().split('\n').map((line) => JSON.parse(line));
+    assert.ok(executor.files.includes('project'));
+    assert.deepEqual(grader.files, []);
+    assert.ok(path.relative(root, grader.cwd).startsWith('..'), 'project instructions must not reach the grader');
+    assert.equal(fs.existsSync(grader.cwd), false);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
@@ -764,8 +782,7 @@ test('dry-runs a fixtureless dialogue eval', () => {
 
   assert.equal(result.status, 0, result.stdout + result.stderr);
   assert.match(result.stdout, /dialogue transcript/);
-  assert.match(result.stdout, /--add-dir <staged skill resources>/);
-  assert.match(result.stdout, /claude -p --setting-sources "" --strict-mcp-config --disable-slash-commands /);
+  assert.match(result.stdout, /; .+ < skill and prompt on stdin/);
 });
 
 test('enforces the configured rank-1 floor', () => {
@@ -1105,42 +1122,6 @@ test('successful grading leaves no stale raw file behind', () => {
   }
 });
 
-// ---------- extractExecutorModel tests ----------
-
-test('extracts model from the stream-json init event', () => {
-  const trace = [
-    '{"type":"system","subtype":"init","model":"claude-sonnet-4-6-20250514","session_id":"abc"}',
-    '{"type":"assistant","message":{"id":"msg_1","content":[{"type":"text","text":"Hi"}]}}',
-    '{"type":"result","subtype":"success","result":"Hi"}',
-  ].join('\n');
-
-  assert.equal(extractExecutorModel(trace), 'claude-sonnet-4-6-20250514');
-});
-
-test('returns null when the trace has no init event', () => {
-  const trace = [
-    '{"type":"assistant","message":{"id":"msg_1","content":[]}}',
-    '{"type":"result","subtype":"success","result":"done"}',
-  ].join('\n');
-
-  assert.equal(extractExecutorModel(trace), null);
-});
-
-test('returns null when the init event has no model field', () => {
-  const trace = '{"type":"system","subtype":"init","session_id":"abc"}\n';
-
-  assert.equal(extractExecutorModel(trace), null);
-});
-
-test('tolerates non-JSON lines in the trace', () => {
-  const trace = [
-    'not json',
-    '{"type":"system","subtype":"init","model":"claude-opus-4-6","session_id":"abc"}',
-  ].join('\n');
-
-  assert.equal(extractExecutorModel(trace), 'claude-opus-4-6');
-});
-
 // ---------- persistGradingOutcome run identity tests ----------
 
 test('accepted grading includes run metadata when provided', () => {
@@ -1152,8 +1133,8 @@ test('accepted grading includes run metadata when provided', () => {
       summary: { passed: 1, failed: 0, total: 1, pass_rate: 1 },
     };
     const runMeta = {
-      executor_model: 'claude-sonnet-4-6-20250514',
-      grader_model: 'unknown',
+      agent_command: 'test-agent',
+      grader_command: 'test-grader',
       timestamp: '2026-09-21T00:00:00.000Z',
     };
 
@@ -1202,7 +1183,7 @@ test('materializes a git baseline and applies a working-tree patch', () => {
 });
 
 
-// The real CLI, with only the paid Claude subprocess replaced. Works without
+// The real CLI, with only the paid agent subprocess replaced. Works without
 // a shell shim on Windows as well as Unix; git and filesystem operations stay real.
 function recordedSandbox(t, kind = 'dialogue') {
   const root = makeSandbox();
@@ -1216,16 +1197,16 @@ function recordedSandbox(t, kind = 'dialogue') {
   rubric.evals = [{ ...behavioralEval(kind === 'dialogue' ? [] : ['project/context.txt']), kind }];
   const caseFile = path.join(root, 'evals', 'cases', 'alpha-skill.json');
   writeJson(caseFile, rubric);
-  const stub = path.join(root, 'claude-stub.cjs');
+  const stub = path.join(root, 'agent-stub.cjs');
   fs.writeFileSync(stub, `
 const fs = require('node:fs');
 const cp = require('node:child_process');
 const original = cp.execFileSync;
 cp.execFileSync = (command, args, options) => {
-  if (command !== 'claude') return original(command, args, options);
-  fs.appendFileSync(process.env.CALL_LOG, JSON.stringify({args, input: options?.input}) + '\\n');
-  if (args.includes('--version')) return '2.1.test\\n';
-  if (args.includes('stream-json')) return '{"type":"system","subtype":"init","model":"observed-model"}\\n{"type":"result","subtype":"success","is_error":false,"result":"original evidence"}\\n';
+  if (command !== 'test-agent') return original(command, args, options);
+  const step = options.env.AGENT_EVAL_STEP;
+  fs.appendFileSync(process.env.CALL_LOG, JSON.stringify({step, model: options.env.AGENT_EVAL_MODEL, input: options.input}) + '\\n');
+  if (step === 'executor') return 'original evidence\\n';
   if (process.env.GRADER_THROWS) throw new Error('grader unavailable');
   return process.env.GRADER_RAW || '{"expectations":[{"id":1,"text":"paraphrase","passed":true,"evidence":"original evidence"}],"summary":{"passed":1,"failed":0,"total":1,"pass_rate":1}}';
 };
@@ -1234,7 +1215,7 @@ cp.execFileSync = (command, args, options) => {
   return {
     root, rubric, caseFile,
     run: (args, env = {}) => spawnSync(process.execPath, ['--require', stub, path.join(root, 'scripts/run-evals.js'), ...args], {
-      cwd: root, encoding: 'utf8', env: { ...process.env, CALL_LOG: log, ...env },
+      cwd: root, encoding: 'utf8', env: { ...process.env, CALL_LOG: log, AGENT_EVAL_COMMAND: 'test-agent', ...env },
     }),
     calls: () => fs.existsSync(log) ? fs.readFileSync(log, 'utf8').trim().split('\n').map(JSON.parse) : [],
     records: () => fs.readdirSync(path.join(root, 'evals/results')).filter(n => n.endsWith('.record.json')).map(n => path.join(root, 'evals/results', n)),
@@ -1250,9 +1231,8 @@ for (const kind of ['dialogue', 'execution']) {
     const file = s.records()[0];
     const original = fs.readFileSync(file, 'utf8');
     const record = JSON.parse(original);
-    assert.equal(record.evidence.run.executor_model, 'observed-model');
     assert.equal(record.evidence.run.requested_model, 'requested-model');
-    assert.equal(record.evidence.run.claude_version, '2.1.test');
+    assert.equal(record.evidence.run.agent_command, 'test-agent');
     const digest = (text) => require('node:crypto').createHash('sha256').update(text).digest('hex');
     assert.equal(record.evidence.references, undefined);
     assert.deepEqual(record.evidence.staged, [
@@ -1272,12 +1252,13 @@ for (const kind of ['dialogue', 'execution']) {
     assert.match(replay.stdout, /staged 3 file\(s\), listed in the record/);
     assert.equal(fs.readFileSync(file, 'utf8'), original);
     assert.equal(fs.readFileSync(path.join(s.root, 'evals/results/alpha-skill.eval-1.grading.json'), 'utf8'), latest);
-    const calls = s.calls().filter(c => !c.args.includes('--version'));
+    const calls = s.calls();
     assert.equal(calls.length, 3);
-    assert.equal(calls.filter(c => c.args.includes('stream-json')).length, 1);
+    assert.equal(calls.filter(c => c.step === 'executor').length, 1);
     assert.match(calls[2].input, /Revised expectation/);
     assert.match(calls[2].input, /original evidence/);
-    assert.equal(calls[2].args.at(-1), 'new-grader');
+    assert.equal(calls[2].model, 'new-grader');
+    if (kind === 'execution') assert.match(record.evidence.trace, /WORKSPACE AFTER THE RUN/);
     const attempts = fs.readdirSync(path.dirname(file)).filter(n => n.includes('.attempt-'));
     assert.equal(attempts.length, 2);
     const grades = attempts.map(n => JSON.parse(fs.readFileSync(path.join(path.dirname(file), n), 'utf8')));
@@ -1327,16 +1308,16 @@ for (const passed of [true, false]) {
       assert.equal(fs.readFileSync(file, 'utf8'), original);
       assert.equal(fs.existsSync(`${base}.grading.json`), false);
       assert.equal(fs.readFileSync(`${base}.grading.raw.txt`, 'utf8'), raw);
-      const calls = s.calls().filter(c => !c.args.includes('--version'));
-      assert.equal(calls.filter(c => c.args.includes('stream-json')).length, 1);
-      for (const call of calls.filter(c => !c.args.includes('stream-json'))) {
+      const calls = s.calls();
+      assert.equal(calls.filter(c => c.step === 'executor').length, 1);
+      for (const call of calls.filter(c => c.step === 'grader')) {
         assert.match(call.input, /provide non-blank evidence/);
       }
     });
   }
 }
 
-test('rejects altered evidence before any Claude invocation', t => {
+test('rejects altered evidence before any agent call', t => {
   const s = recordedSandbox(t);
   const { file } = recordOnce(s);
   const original = JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -1417,7 +1398,7 @@ for (const [env, status] of [[{ GRADER_RAW: 'invalid response' }, 'invalid'], [{
     const replay = s.run(['--regrade', file, '--rubric', s.caseFile]);
     assert.equal(replay.status, 0, replay.stdout + replay.stderr);
     assert.equal(fs.readFileSync(file, 'utf8'), original);
-    assert.equal(s.calls().filter(c => c.args.includes('stream-json')).length, 1);
+    assert.equal(s.calls().filter(c => c.step === 'executor').length, 1);
   });
 }
 
@@ -1449,7 +1430,7 @@ test('a regrade keeps its attempt and exits cleanly when the grader fails', t =>
   assert.match(failed.error, /grader unavailable/);
 });
 
-test('record dry-run and replay dry-run make no Claude calls or output changes', t => {
+test('record dry-run and replay dry-run make no agent calls or output changes', t => {
   const s = recordedSandbox(t);
   assert.equal(s.run(['--behavioral', 'alpha-skill', '--record', '--dry-run']).status, 0);
   assert.equal(s.calls().length, 0);
@@ -1462,7 +1443,7 @@ test('record dry-run and replay dry-run make no Claude calls or output changes',
   assert.deepEqual(fs.readdirSync(path.dirname(file)), files);
 });
 
-test('ordinary runs retain their output shape and do not record or query CLI version', t => {
+test('ordinary runs retain their output shape and do not record', t => {
   const s = recordedSandbox(t);
   assert.equal(s.run(['--behavioral', 'alpha-skill']).status, 0);
   const files = fs.readdirSync(path.join(s.root, 'evals/results'));
@@ -1508,7 +1489,7 @@ test('a failing historical grade stays a failure and retains its attempt', t => 
   assert.equal(attempts.length, 2);
 });
 
-test('rejects unknown record versions and malformed JSON without calling Claude', t => {
+test('rejects unknown record versions and malformed JSON without calling an agent', t => {
   const s = recordedSandbox(t);
   const { file } = recordOnce(s);
   const calls = s.calls().length;
@@ -1521,7 +1502,7 @@ test('rejects unknown record versions and malformed JSON without calling Claude'
   assert.equal(s.calls().length, calls);
 });
 
-test('record mode rejects duplicate behavioral IDs before any Claude invocation or output changes', t => {
+test('record mode rejects duplicate behavioral IDs before any agent call or output changes', t => {
   const s = recordedSandbox(t);
   s.rubric.evals.push({ ...s.rubric.evals[0], prompt: 'A different evaluation' });
   writeJson(s.caseFile, s.rubric);
@@ -1627,13 +1608,14 @@ for (const error of [
       writeJson(path.join(root, 'evals/cases/alpha-skill.json'), evalCase);
       const base = path.join(root, 'evals/results/alpha-skill.eval-1');
       writeJson(`${base}.grading.json`, JSON.parse(passingGrading));
-      const trace = traceOf(terminal);
+      const trace = 'full transcript';
       const stub = path.join(root, 'failing-grader.cjs');
       fs.writeFileSync(stub, `
         const fs = require('node:fs');
         let grades = 0;
         require('child_process').execFileSync = (command, args, options) => {
-          if (args.includes('--output-format')) {
+          if (command === 'git') return '';
+          if (options.env.AGENT_EVAL_STEP === 'executor') {
             fs.appendFileSync(${JSON.stringify(path.join(root, 'workspaces.txt'))}, options.cwd + '\\n');
             return ${JSON.stringify(trace)};
           }
@@ -1642,7 +1624,7 @@ for (const error of [
         };
       `);
       const result = spawnSync(process.execPath, ['--require', stub,
-        path.join(root, 'scripts/run-evals.js'), '--behavioral', 'alpha-skill'], { cwd: root, encoding: 'utf8' });
+        path.join(root, 'scripts/run-evals.js'), '--behavioral', 'alpha-skill', '--agent-command', 'test-agent'], { cwd: root, encoding: 'utf8' });
       assert.equal(result.status, 1, result.stdout + result.stderr);
       assert.match(result.stdout, /eval 1: grading incomplete/);
       assert.equal(fs.readFileSync(`${base}.execution.raw.txt`, 'utf8'), trace);

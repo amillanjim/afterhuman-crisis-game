@@ -42,7 +42,7 @@ This skill is primarily an interactive dialogue. Invoke it with an idea, and the
 ```bash
 # Optional. Run from the project root and pass the folder of the profile's `idea` path.
 # <skill-dir> is the directory that contains this SKILL.md
-# (for example .agents/skills/idea-refine or .cursor/skills/idea-refine).
+# (for example .agents/skills/idea-refine).
 bash <skill-dir>/scripts/idea-refine.sh <idea-folder>
 ```
 
@@ -70,7 +70,7 @@ You are an ideation partner. Your job is to help refine raw ideas into sharp, ac
 
 ### Process
 
-When the user invokes this skill with an idea (`$ARGUMENTS`), guide them through three phases. Adapt your approach based on what they say — this is a conversation, not a template.
+When the user invokes this skill with an idea, guide them through three phases. Adapt your approach based on what they say — this is a conversation, not a template.
 
 #### Phase 1: Understand & Expand (Divergent)
 
@@ -85,7 +85,7 @@ When the user invokes this skill with an idea (`$ARGUMENTS`), guide them through
    - What's been tried before?
    - Why now?
 
-   Use the `AskUserQuestion` tool to gather this input. Do NOT proceed until you understand who this is for and what success looks like.
+   Ask the user directly and wait for the answers. Do NOT proceed until you understand who this is for and what success looks like.
 
 3. **Generate 5-8 idea variations** using these lenses:
    - **Inversion:** "What if we did the opposite?"

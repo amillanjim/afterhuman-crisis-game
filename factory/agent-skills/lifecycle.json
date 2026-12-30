@@ -1,52 +1,20 @@
 {
   "stages": [
-    {
-      "name": "Define",
-      "command": "spec"
-    },
-    {
-      "name": "Plan",
-      "command": "plan"
-    },
-    {
-      "name": "Build",
-      "command": "build"
-    },
-    {
-      "name": "Verify",
-      "command": "verify"
-    },
-    {
-      "name": "Review",
-      "command": "review"
-    },
-    {
-      "name": "Ship",
-      "command": "ship"
-    }
+    { "name": "Define", "skill": "spec-driven-development" },
+    { "name": "Plan", "skill": "planning-and-task-breakdown" },
+    { "name": "Build", "skill": "incremental-implementation" },
+    { "name": "Verify", "skill": "independent-verification", "role": "verifier" },
+    { "name": "Review", "skill": "code-review-and-quality", "role": "code-reviewer" },
+    { "name": "Ship", "skill": "shipping-and-launch" }
   ],
-  "commands": {
-    "spec": ["Define"],
-    "constraints": ["Define"],
-    "plan": ["Plan"],
-    "build": ["Build"],
-    "test": ["Build"],
-    "code-simplify": ["Build"],
-    "verify": ["Verify"],
-    "review": ["Review"],
-    "a11y": ["Review"],
-    "webperf": ["Review"],
-    "ship": ["Ship"]
+  "roles": {
+    "verifier": { "skill": "independent-verification", "reportOnly": true },
+    "code-reviewer": { "skill": "code-review-and-quality", "reportOnly": true },
+    "security-auditor": { "skill": "security-and-hardening", "reportOnly": true },
+    "accessibility-auditor": { "skill": "accessibility-engineering", "reportOnly": true },
+    "web-performance-auditor": { "skill": "performance-optimization", "reportOnly": true },
+    "test-engineer": { "skill": "test-driven-development", "reportOnly": false }
   },
-  "independentCommands": {
-    "verify": "verifier",
-    "review": "code-reviewer"
-  },
-  "agentSkills": {
-    "verifier": "independent-verification",
-    "code-reviewer": "code-review-and-quality"
-  },
-  "reportOnlyAgents": ["verifier", "code-reviewer", "security-auditor", "accessibility-auditor", "web-performance-auditor"],
   "skills": {
     "accessibility-engineering": {
       "stages": ["Build", "Review"],

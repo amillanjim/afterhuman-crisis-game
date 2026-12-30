@@ -35,22 +35,22 @@ A skill with a capability applies only when the product has it. For example, `we
 
 ## 2. Work in one stage
 
-| Stage | Command | Role | Result |
+| Stage | Main skill | Role | Result |
 |---|---|---|---|
-| Define | `/spec` | Author | Draft Spec with testable criteria, or criteria in a small Task |
-| Plan | `/plan` | Author | Approved Spec and ordered Tasks |
-| Build | `/build` | Builder | Candidate revision with tests |
-| Verify | `/verify` | Verifier | Observed result for each criterion |
-| Review | `/review` | Reviewer | Approval or findings |
-| Ship | `/ship` | Release coordinator | Recommendation, then a release record once authorized |
+| Define | `spec-driven-development` | Author | Draft Spec with testable criteria, or criteria in a small Task |
+| Plan | `planning-and-task-breakdown` | Author | Approved Spec and ordered Tasks |
+| Build | `incremental-implementation` | Builder | Candidate revision with tests |
+| Verify | `independent-verification` | Verifier | Observed result for each criterion |
+| Review | `code-review-and-quality` | Reviewer | Approval or findings |
+| Ship | `shipping-and-launch` | Release coordinator | Recommendation, then a release record once authorized |
 
-`/test` is a Build command that writes tests and code. It does not replace Verify. Record why a stage does not apply. For example, documentation may have nothing to release.
+Each main skill has a **Start This Stage** section. Writing tests with `test-driven-development` belongs to Build and does not replace Verify. Record why a stage does not apply. For example, documentation may have nothing to release.
 
 ## 3. Keep judgment independent
 
 - The agent that planned a fix, wrote the code or edited the candidate cannot verify or review it.
-- Start the Verifier and Reviewer in a fresh context. Give them the candidate revision, the criteria and the applicable rules. Leave out the Builder's reasoning and conclusions, and any hint about what to look for. A session that did not build the candidate does not analyze the code before it starts them.
-- Verifiers and Reviewers do not change the candidate. Run experiments that edit files in a disposable copy.
+- Start the Verifier and Reviewer in a fresh context: a separate agent, or a new session if the host cannot start one. Give them the candidate revision, the criteria and the applicable rules. Leave out the Builder's reasoning and conclusions, and any hint about what to look for. A session that did not build the candidate does not analyze the code before it starts them.
+- Verifiers and Reviewers do not change the candidate. Run experiments that edit files in a disposable copy. Whoever starts them confirms that the candidate is the same before and after.
 - An agent that built the candidate may start the Verifier or Reviewer. It reports their verdict unchanged.
 - A changed candidate returns to Verify. Earlier results do not carry over.
 

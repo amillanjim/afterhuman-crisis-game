@@ -115,7 +115,7 @@ test('checks markdown link syntax, not just backtick mentions', () => {
 });
 
 test('passes when a skill colocates its own references directory', () => {
-  // CLAUDE.md allows self-contained skills to keep references under
+  // The pack allows self-contained skills to keep references under
   // skills/<name>/references/. Those links are correct as written.
   const root = makeSandbox();
   writeFile(root, 'skills/dataviz/references/palette.md', '# Palette\n');

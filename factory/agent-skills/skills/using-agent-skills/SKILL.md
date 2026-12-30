@@ -26,7 +26,9 @@ Read [the lifecycle contract](references/shared/lifecycle-contract.md) for proje
 1. Read the project profile, the project instructions and the assigned Task.
 2. Find the stage. Use the stage of the work, not of the tool. A test that you write while implementing belongs to Build.
 3. Confirm your role. If you built the candidate, you cannot verify or review it.
-4. Start with the main skill for the stage and add the others that apply.
+4. Start with the main skill for the stage and add the others that apply. The main skill's **Start This Stage** section gives the procedure.
+
+Load a skill the way your host does: by name, by description or by opening its `SKILL.md`. If your host does not list skills, open the file from the folder that holds this one.
 
 ```
 What do you have?

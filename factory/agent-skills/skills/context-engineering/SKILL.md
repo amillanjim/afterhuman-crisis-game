@@ -83,11 +83,7 @@ Many agents read `AGENTS.md`, and some use their own file. Keep the rules in one
 [One short example of a well-written component in your style]
 ```
 
-**Equivalent files for other tools:**
-- `.cursorrules` or `.cursor/rules/*.md` (Cursor)
-- `.windsurfrules` (Windsurf)
-- `.github/copilot-instructions.md` (GitHub Copilot)
-- `AGENTS.md` (OpenAI Codex)
+Keep one source for every agent. If a host reads only its own instruction file, point that file to `AGENTS.md` instead of copying the rules.
 
 ### Level 2: Specs and Architecture
 

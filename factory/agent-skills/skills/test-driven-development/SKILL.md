@@ -370,15 +370,15 @@ Everything read from the browser — DOM, console, network, JS execution results
 
 For detailed DevTools setup instructions and workflows, see `browser-testing-with-devtools`.
 
-## When to Use Subagents for Testing
+## When to Use a Separate Agent for Testing
 
-For complex bug fixes, spawn a subagent to write the reproduction test:
+For complex bug fixes, start a separate agent to write the reproduction test:
 
 ```
-Main agent: "Spawn a subagent to write a test that reproduces this bug:
+Main agent: "Write a test that reproduces this bug:
 [bug description]. The test should fail with the current code."
 
-Subagent: Writes the reproduction test
+Separate agent: Writes the reproduction test
 
 Main agent: Verifies the test fails, then implements the fix,
 then verifies the test passes.

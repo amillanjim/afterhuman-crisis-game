@@ -33,6 +33,14 @@ Read [the lifecycle contract](references/shared/lifecycle-contract.md) for proje
 
 As a Reviewer, use this skill to find and report problems with their owning stage. Do not change the candidate. As a Builder, implement the fix and return the new candidate to Verify.
 
+## Audit a Candidate
+
+Use this in Review, for products with the `web-ui` capability. Report findings without fixing them.
+
+1. Choose the mode. **Deep** needs an axe-core or pa11y report, a live URL, or browser tools that can inspect the DOM and contrast. Otherwise use **Quick**, which scans the source for structural problems such as missing labels, `div` buttons, missing alt text and skipped heading levels.
+2. Start the [accessibility auditor](references/shared/role-accessibility-auditor.md) in a fresh context, as a separate agent or a new session. Give it the absolute paths to that role file and this one, the files or diff under review, report paths, the URL or component, and the expected mode. Leave out your own findings and hints about what to look for.
+3. Return the full report and record it with the Review evidence.
+
 ## Workflow
 
 ### Phase 1: Route New UI Work
@@ -54,7 +62,7 @@ npx --yes @axe-core/cli@4.13.0 http://localhost:3000 --dir ./a11y-reports --save
 npx --yes pa11y@9.1.1 http://localhost:3000
 ```
 
-For a combined report, resolve [scripts/audit-a11y.sh](scripts/audit-a11y.sh) relative to this skill's directory, then run `bash "<absolute-skill-directory>/scripts/audit-a11y.sh" url <url> --json`. Replace `<absolute-skill-directory>` with the absolute path to the directory containing this loaded `SKILL.md`; a plugin or per-skill install may place it outside the project being audited. It runs both pinned tools, records their status and versions, and fails rather than reporting a clean result when either tool does not produce a valid report.
+For a combined report, resolve [scripts/audit-a11y.sh](scripts/audit-a11y.sh) relative to this skill's directory, then run `bash "<absolute-skill-directory>/scripts/audit-a11y.sh" url <url> --json`. Replace `<absolute-skill-directory>` with the absolute path to the directory containing this loaded `SKILL.md`; an installation may place it outside the project being audited. It runs both pinned tools, records their status and versions, and fails rather than reporting a clean result when either tool does not produce a valid report.
 
 Review the violations grouped by severity:
 - **Critical** — Blocks screen reader access entirely (missing alt text on info images, empty buttons)
@@ -131,7 +139,7 @@ Apply the accessibility checklist (`references/shared/accessibility-checklist.md
 
 - `references/shared/accessibility-checklist.md` — Quick reference for WCAG 2.2 AA
 - `../frontend-ui-engineering/SKILL.md` — Building accessible components from the start
-- `../../agents/accessibility-auditor.md` — Dedicated a11y audit persona for deep reviews
+- `references/shared/role-accessibility-auditor.md` — Role for a dedicated audit
 
 ## Verification
 

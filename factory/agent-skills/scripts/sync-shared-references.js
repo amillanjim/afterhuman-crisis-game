@@ -4,7 +4,7 @@
  * that links it as `references/shared/<file>.md` (from SKILL.md) or
  * `../references/shared/<file>.md` (from the skill's own references/). A
  * per-skill `npx skills add` copies only `skills/<name>/`, so the copy is
- * what ships; symlinks are out because Git for Windows checks them out as text.
+ * what ships, with the shared files that it links in turn; symlinks are out because Git for Windows checks them out as text.
  *
  * `skills/<name>/references/shared/` belongs to this script: a run rewrites it,
  * and `--check` exits 1 if it differs from what a run would write.
@@ -22,6 +22,8 @@ const SHARED_DIR = path.join(ROOT, 'references');
 
 const SKILL_LINK_RE = /(?<![A-Za-z0-9._/-])references\/shared\/([A-Za-z0-9._-]+\.md)/g;
 const REFERENCE_FILE_LINK_RE = /(?<![A-Za-z0-9._/-])\.\.\/references\/shared\/([A-Za-z0-9._-]+\.md)/g;
+// A link from one shared file to another, such as `](role-verifier.md)`.
+const NEIGHBOR_LINK_RE = /\]\(([A-Za-z0-9._-]+\.md)(?:#[^)]*)?\)/g;
 
 function linkedNames(file, re) {
   const content = stripFencedCodeBlocks(fs.readFileSync(file, 'utf8'));
@@ -56,9 +58,18 @@ function expectedCopies() {
       names.push(...linkedNames(file, REFERENCE_FILE_LINK_RE));
     }
 
-    for (const shared of new Set(names)) {
+    // A Set visits the names added while it is being read.
+    const needed = new Set(names);
+    for (const shared of needed) {
       const source = path.join(SHARED_DIR, shared);
       if (!fs.existsSync(source)) continue;
+      for (const neighbor of linkedNames(source, NEIGHBOR_LINK_RE)) {
+        if (!fs.existsSync(path.join(SHARED_DIR, neighbor))) {
+          console.error(`references/${shared} links ${neighbor}, which does not exist`);
+          process.exit(1);
+        }
+        needed.add(neighbor);
+      }
       copies.set(path.join(sharedDir(skillDir), shared), fs.readFileSync(source));
     }
   }
