@@ -76,7 +76,7 @@ The checks need Node.js, Bash and `jq`:
 factory/check-skills.sh
 ```
 
-The script runs the structural checks, routing evals and tests. The lifecycle check confirms that every skill and command has a stage, that Verify and Review start an independent agent, and that no skill contains a known project path. It also checks `factory.json`. It cannot show how an agent behaves. Behavioral evals start real agents that spend tokens and can reach host files and the network. Run them on demand in a container without credentials.
+The script runs the structural checks, routing evals and tests. The lifecycle check confirms that every skill and command has a stage, that Verify and Review start an independent agent, and that no skill, command or agent contains a known project path. It also checks `factory.json`. It cannot show how an agent behaves. Behavioral evals start real agents that spend tokens and can reach host files and the network. Run them on demand in a container without credentials.
 
 ## Precedence
 

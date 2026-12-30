@@ -9,7 +9,7 @@ This command covers the **Verify** stage. Read `factory.json` and the project in
 
 $ARGUMENTS
 
-1. **Collect the inputs.** Find the Task, its criteria and Spec revision, the applicable rules, and the base and candidate revisions. Report `BLOCKED` if one is missing.
+1. **Collect the inputs.** Find the Task, its criteria and Spec revision, the applicable rules, and the base and candidate revisions. If the Task came from an approved plan, include its approved entry from the base revision or the approving pull request. Report `BLOCKED` if one is missing.
 2. **Start the `verifier` agent in a fresh context**, even if this session did not build the candidate. Give it only those inputs and the project's checks. Leave out the Builder's reasoning, summary and conclusions.
 3. **Use another way to stay independent if agents are unavailable.** Run this command in a new session that did not contribute to the candidate. If that is impossible, report `BLOCKED`.
 4. **Confirm that the candidate did not change** while the verifier worked.

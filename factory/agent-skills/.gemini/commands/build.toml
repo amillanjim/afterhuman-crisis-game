@@ -29,7 +29,7 @@ Your own checks show that the candidate is ready to verify. They do not complete
 1. Require an approved Spec and an approved plan with Tasks. If either is missing, stop and name the command that creates it.
 2. Stop if the checkout has unrelated changes or the plan names another Spec.
 3. Build each Task in dependency order with the steps above.
-4. After each Task, start the `verifier` agent in a fresh context. Give it the Task, criteria, rules, and base and candidate revisions. Leave out your reasoning and conclusions.
+4. After each Task, start the `verifier` agent in a fresh context. Give it the Task, its approved plan entry from the base revision or the approving pull request, criteria, rules, and base and candidate revisions. Leave out your reasoning and conclusions.
 5. On a pass, record the report and continue. On a failure, return it to the stage that owns it. After a fix in Build, verify the new candidate with a new `verifier` agent.
 6. Stop and ask when:
    - a Task fails verification three times, or a check fails without a clear cause

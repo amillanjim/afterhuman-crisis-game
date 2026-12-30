@@ -35,6 +35,8 @@ Read [the lifecycle contract](references/shared/lifecycle-contract.md) for proje
 
 Confirm that you did not contribute to the candidate. Collect the Task, criteria, Spec revision, applicable rules and exact candidate revision. If one is missing, report `BLOCKED` and name it.
 
+If the Task file came from an approved plan, compare it with the approved entry in the base revision or the approving pull request, not in the candidate. Any change to the approved planning details, such as scope, criteria, allowed paths, checks, roles, dependencies or stop conditions, fails verification and returns to Plan.
+
 ### Step 2: Fix the candidate
 
 Record the revision and confirm that the checkout is clean:
@@ -113,6 +115,7 @@ Report `PASS` only when every criterion passed and every required check ran.
 ## Verification
 
 - [ ] The Verifier did not contribute to the candidate
+- [ ] The Task matches its approved plan entry, if it has one
 - [ ] The report names the exact base and candidate revisions
 - [ ] Every criterion has a check and an observed result
 - [ ] New tests were shown to fail without the behavior

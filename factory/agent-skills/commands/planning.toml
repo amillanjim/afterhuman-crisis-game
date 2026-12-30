@@ -10,8 +10,8 @@ This command covers the **Plan** stage. Read `factory.json` and the project inst
 3. Propose a decision record if the work needs an architectural choice. Work that depends on it waits until it is accepted.
 4. Map dependencies and agree on shared interfaces first.
 5. Divide the work into vertical slices, with one Task for each slice.
-6. Write each Task at the profile's `task` path, using its template. Include criteria, allowed paths, checks, owner, independent verifier, dependencies and stop conditions.
-   If project rules give each Task its own branch and pull request, put the ordered Tasks and their criteria in the plan. Add each Task file on its own branch when Build starts.
+6. Write each Task at the profile's `task` path, using its template. Include the source, criteria, allowed paths, checks, owner, independent verifier, dependencies, stop conditions and recovery. List the Task file in its own allowed paths.
+   If project rules give each Task its own branch and pull request, put the ordered Tasks in the plan instead. Give each entry the planning details above, and leave out the template's Build and Verify fields. Add each Task file on its own branch when Build starts.
 7. Save the order, checkpoints and risks at the profile's `plan` path. Skip this file for a single Task, and submit its Task file for approval instead.
 
 If a plan or Task already exists with unfinished work for something else, stop and ask before writing.
