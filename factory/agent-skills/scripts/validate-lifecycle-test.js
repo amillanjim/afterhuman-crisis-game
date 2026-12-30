@@ -52,6 +52,8 @@ const BREAKS = [
   ['a host folder in a skill', 'skills/idea-refine/SKILL.md', '## When to Use', 'Save it in .claude/skills.\n\n## When to Use', /depends on one host \('\.claude'\)/],
   ['a host tool in a skill', 'skills/idea-refine/SKILL.md', '## When to Use', 'Call AskUserQuestion.\n\n## When to Use', /depends on one host \('AskUserQuestion'\)/],
   ['a host command in a reference', 'references/definition-of-done.md', '\n## ', '\nRun `/verify` first.\n\n## ', /depends on one host \('`\/verify'\)/],
+  ['a host instruction file in a skill', 'skills/idea-refine/SKILL.md', '## When to Use', 'Add it to CLAUDE.md.\n\n## When to Use', /depends on one host \('CLAUDE\.md'\)/],
+  ['a host command line in a skill', 'skills/idea-refine/SKILL.md', '## When to Use', 'Run claude -p here.\n\n## When to Use', /depends on one host \('claude -p'\)/],
   ['a host field in a skill', 'skills/idea-refine/SKILL.md', 'name: idea-refine', 'name: idea-refine\nuser-invocable: true', /'user-invocable' is not a portable/],
 ];
 for (const [name, file, from, to, expected] of BREAKS) {
@@ -70,6 +72,12 @@ for (const name of ['.claude', '.gemini', '.codex-plugin', 'commands', 'agents',
     assert.ok(validate(dir).some((e) => e.startsWith(`${name}/: belongs to specific hosts`)));
   });
 }
+
+test('rejects a host instruction file in the pack', (t) => {
+  const dir = copyPack(t);
+  fs.writeFileSync(path.join(dir, 'CLAUDE.md'), '');
+  assert.ok(validate(dir).some((e) => e.startsWith('CLAUDE.md: belongs to one host')));
+});
 
 test('rejects a skill, role or stage without an owner', (t) => {
   const dir = copyPack(t);

@@ -36,9 +36,10 @@ const START = 'Start This Stage';
 const PORTABLE_FIELDS = ['name', 'description', 'license', 'compatibility', 'metadata', 'allowed-tools'];
 // Folders, tools, settings and commands that exist in one host only.
 const HOST_RE =
-  /\.(?:claude|codex|gemini|cursor|opencode)\b|\bClaude Code\b|\bCodex CLI\b|\bGemini CLI\b|\bsubagent_type\b|\bdisallowedTools\b|\$ARGUMENTS\b|\bAskUserQuestion\b|\bTodoWrite\b|\bAgent Teams\b|\bAgent tool\b|`\/(?:[a-z-]+:)?(?:spec|constraints|plan|build|test|code-simplify|verify|review|a11y|webperf|ship)\b/g;
+  /\.(?:claude|codex|gemini|cursor|opencode)\b|\b(?:CLAUDE|GEMINI)\.md\b|\bclaude -p\b|\bcodex exec\b|\bgemini -p\b|\bopencode run\b|\bClaude Code\b|\bCodex CLI\b|\bGemini CLI\b|\bsubagent_type\b|\bdisallowedTools\b|\$ARGUMENTS\b|\bAskUserQuestion\b|\bTodoWrite\b|\bAgent Teams\b|\bAgent tool\b|`\/(?:[a-z-]+:)?(?:spec|constraints|plan|build|test|code-simplify|verify|review|a11y|webperf|ship)\b/g;
 // Folders that a host reads by name. The pack has one source for every host.
 const HOST_DIRS = ['commands', 'agents', 'hooks'];
+const HOST_FILES = ['CLAUDE.md', 'GEMINI.md', '.mcp.json'];
 
 const read = (file) => fs.readFileSync(file, 'utf8');
 function section(text, heading) {
@@ -177,6 +178,11 @@ function validate(root) {
   for (const entry of fs.readdirSync(root, { withFileTypes: true })) {
     if (entry.isDirectory() && (entry.name.startsWith('.') || HOST_DIRS.includes(entry.name))) {
       errors.push(`${entry.name}/: belongs to specific hosts. Put the content in a skill or a reference`);
+    }
+  }
+  for (const file of textFiles(root)) {
+    if (HOST_FILES.includes(path.basename(file))) {
+      errors.push(`${path.relative(root, file)}: belongs to one host. Use AGENTS.md or a skill`);
     }
   }
   for (const file of [...textFiles(skillsDir), ...textFiles(referencesDir)]) {

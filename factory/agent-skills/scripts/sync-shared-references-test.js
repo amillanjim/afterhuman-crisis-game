@@ -77,6 +77,30 @@ test('copies a checklist that a skill reference file links as ../references/shar
   assert.equal(readFile(root, 'skills/hardening/references/patterns.md'), 'Check [the list](../references/shared/security-checklist.md).\n');
 });
 
+test('copies the shared files that a copied file links beside it', () => {
+  const root = makeSandbox();
+  writeFile(root, 'references/patterns.md', 'Start the [reviewer](role-reviewer.md) or [back](#top).\n');
+  writeFile(root, 'references/role-reviewer.md', 'Use the [list](list.md#items) and [patterns](patterns.md).\n');
+  writeFile(root, 'references/list.md', '# List\n');
+  writeFile(root, 'skills/doubt/SKILL.md', 'See `references/shared/patterns.md`.\n');
+
+  assert.equal(run(root).status, 0);
+  for (const name of ['patterns', 'role-reviewer', 'list']) {
+    assert.ok(exists(root, `skills/doubt/references/shared/${name}.md`), name);
+  }
+  assert.equal(run(root, '--check').status, 0);
+});
+
+test('fails on a shared file that links a missing neighbor', () => {
+  const root = makeSandbox();
+  writeFile(root, 'references/patterns.md', 'Start the [reviewer](role-reviewer.md).\n');
+  writeFile(root, 'skills/doubt/SKILL.md', 'See `references/shared/patterns.md`.\n');
+
+  const result = run(root);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /patterns\.md links role-reviewer\.md, which does not exist/);
+});
+
 test('makes no copy for a link inside a fence or a file only the skill has', () => {
   const root = makeSandbox();
   writeFile(root, 'references/definition-of-done.md', '# DoD\n');

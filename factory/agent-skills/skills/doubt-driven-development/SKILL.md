@@ -119,7 +119,7 @@ CONTRACT: <paste contract>
 
 **Pass ARTIFACT + CONTRACT only. Do NOT pass the CLAIM.** Handing the reviewer your conclusion biases it toward agreement. The reviewer must independently determine whether the artifact satisfies the contract.
 
-Start the reviewer as a separate agent or a new session, so that it does not share your context. A role file from this pack, such as the code reviewer or security auditor, works here when its domain matches.
+Start the reviewer as a separate agent or a new session, so that it does not share your context. When its domain matches, give it the [code reviewer](references/shared/role-code-reviewer.md) or [security auditor](references/shared/role-security-auditor.md) role.
 
 **The adversarial prompt above takes precedence over the role's default response shape.** Roles like the code reviewer are written to produce balanced verdicts with both strengths and weaknesses; doubt-driven needs issues-only output. Paste the adversarial prompt verbatim into the invocation so it overrides the role's default. If a role's response shape can't be overridden cleanly, use an agent without a role and the adversarial prompt.
 
