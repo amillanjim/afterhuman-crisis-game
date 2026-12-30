@@ -1,73 +1,58 @@
 ---
-description: Run the pre-launch checklist via parallel fan-out to specialist personas, then synthesize a go/no-go decision
+description: Run the pre-launch checklist via parallel fan-out to specialist personas, then recommend go or no-go
 disable-model-invocation: true
 ---
 
 Invoke the agent-skills:shipping-and-launch skill.
 
-`/ship` is a **fan-out orchestrator**. It runs three specialist personas in parallel against the current change, then merges their reports into a single go/no-go decision with a rollback plan. The personas operate independently — no shared state, no ordering — which is what makes parallel execution safe and useful here.
+This command covers the **Ship** stage. Read `factory.json` and the project instructions first, following the lifecycle contract in the skill's references.
 
-## Phase A — Parallel fan-out
+$ARGUMENTS
 
-Spawn three subagents concurrently using the Agent tool. **Issue all three Agent tool calls in a single assistant turn so they execute in parallel** — sequential calls defeat the purpose of this command.
+`/ship` prepares a release recommendation. The authority named in the profile decides whether to release.
 
-In Claude Code, each call passes `subagent_type` matching the persona's `name` field:
+## Phase A — Check the evidence
 
-1. **`code-reviewer`** — Run a five-axis review (correctness, readability, architecture, security, performance) on the staged changes or recent commits. Output the standard review template.
-2. **`security-auditor`** — Run a vulnerability and threat-model pass. Check OWASP Top 10, secrets handling, auth/authz, dependency CVEs. Output the standard audit report.
-3. **`test-engineer`** — Analyze test coverage for the change. Identify gaps in happy path, edge cases, error paths, and concurrency scenarios. Output the standard coverage analysis.
+Confirm that Verify and Review passed for this exact candidate and that no Critical or Required finding is open. If evidence is missing or stale, return to the stage that produces it.
 
-In other harnesses without an Agent tool, invoke each persona's system prompt sequentially and treat their outputs as if returned in parallel — the merge phase still works.
+If this session built the candidate, run this command in a new session. If that is impossible, report `BLOCKED`.
 
-Constraints (from Claude Code's subagent model):
-- Subagents cannot spawn other subagents — do not let one persona delegate to another.
-- Each subagent gets its own context window and returns only its report to this main session.
-- If you need teammates that talk to each other instead of just reporting back, use Claude Code Agent Teams and reference these personas as teammate types (see `references/orchestration-patterns.md`).
+## Phase B — Run the release checks in parallel
 
-**Persona resolution.** If you've defined your own `code-reviewer`, `security-auditor`, or `test-engineer` in `.claude/agents/` or `~/.claude/agents/`, those take precedence over this plugin's versions — `/ship` picks up your customizations automatically. This is intentional: plugin subagents sit at the bottom of Claude Code's scope priority table, so user-level definitions win by design.
+Start three subagents with the Agent tool in a single turn. Each call passes the persona's `name` as `subagent_type`. Without an Agent tool, use a fresh session for each persona.
 
-## Phase B — Merge in main context
+1. **`code-reviewer`** — Look for release risks across the whole candidate, including changes that were reviewed separately.
+2. **`security-auditor`** — Check vulnerabilities, secrets, permissions and dependencies.
+3. **`test-engineer`** — Report coverage gaps in normal, boundary, failure and recovery cases. Ask for a report only, with no edits.
 
-Once all three reports are back, the main agent (not a sub-persona) synthesizes them:
+Give each one the candidate revision, Spec and evidence. Specialists do not start other specialists. Skip this phase only when Review already covered the same revision with all three, or when the change touches 2 files or fewer, has fewer than 50 changed lines, and does not touch authentication, permissions, payments, data access or configuration.
 
-1. **Code Quality** — Aggregate Critical/Required findings from `code-reviewer` and any failing tests, lint, or build output. Resolve duplicates between reviewers.
-2. **Security** — Promote any Critical/High `security-auditor` findings to launch blockers. Cross-reference with `code-reviewer`'s security axis.
-3. **Performance** — Pull from `code-reviewer`'s performance axis; cross-check Core Web Vitals if applicable.
-4. **Accessibility** — Verify keyboard nav, screen reader support, contrast (not covered by the three personas — handle directly here, or invoke the accessibility checklist).
-5. **Infrastructure** — Env vars, migrations, monitoring, feature flags. Verify directly.
-6. **Documentation** — README, ADRs, changelog. Verify directly.
+## Phase C — Prepare the recommendation
 
-## Phase C — Decision and rollback
-
-Produce a single output:
+Combine the reports without lowering any severity. Accessibility problems that block a task are also release blockers when the product has a `web-ui`. Check the items in the skill that apply to this product, including configuration, migrations, monitoring, documentation and rollback.
 
 ```markdown
-## Ship Decision: GO | NO-GO
+## Release Recommendation: GO | NO-GO
 
-### Blockers (must fix before ship)
-- [Source persona: Critical finding + file:line]
+- Candidate:
+- Authority required:
 
-### Recommended fixes (should fix before ship)
-- [Source persona: Important finding + file:line]
+### Blockers
+- [Source, finding, file:line and owning stage]
 
-### Acknowledged risks (shipping anyway)
-- [Risk + mitigation]
+### Accepted risks
+- [Risk, mitigation and who accepted it]
 
 ### Rollback plan
-- Trigger conditions: [what signals would prompt rollback]
-- Rollback procedure: [exact steps]
-- Recovery time objective: [target]
+- Trigger conditions:
+- Rollback procedure:
+- Recovery time objective:
 
-### Specialist reports (full)
-- [code-reviewer report]
-- [security-auditor report]
-- [test-engineer report]
+### Specialist reports
 ```
 
-## Rules
+A Critical or High finding from a specialist counts as Critical or Required here. Recommend `NO-GO` while one is open or the rollback plan is missing. Only the release authority can accept a risk.
 
-1. The three Phase A personas run in parallel — never sequentially.
-2. Personas do not call each other. The main agent merges in Phase B.
-3. The rollback plan is mandatory before any GO decision.
-4. If any persona returns a Critical finding, the default verdict is NO-GO unless the user explicitly accepts the risk.
-5. **Skip the fan-out only if all of the following are true:** the change touches 2 files or fewer, the diff is under 50 lines, and it does not touch auth, payments, data access, or config/env. Otherwise, default to fan-out. `/ship` is designed for production-bound changes — when the blast radius is non-trivial, run the parallel review even if the diff looks small.
+## Phase D — Stop for authorization
+
+Present the recommendation and stop. Tag, publish or deploy only after the release authority approves this candidate. Then follow the approved steps, watch the agreed signals and record the result. If a trigger condition occurs, roll back and return the failure to the stage that owns it.

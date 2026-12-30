@@ -5,18 +5,12 @@ disable-model-invocation: true
 
 Invoke the agent-skills:spec-driven-development skill.
 
-First check whether SPEC.md already exists in the project root — that decides which flow applies.
+This command covers the **Define** stage. Read `factory.json` and the project instructions first, following the lifecycle contract in the skill's references.
 
-**New spec** (no SPEC.md, or the request is unrelated to what it describes): Begin by understanding what the user wants to build. Ask clarifying questions about:
-1. The objective and target users
-2. Core features and acceptance criteria
-3. Tech stack preferences and constraints
-4. Known boundaries (what to always do, ask first about, and never do)
+1. **Settle the intent.** If the user, goal or success is unclear, use interview-me. If the goal is clear but the direction is open, use idea-refine. Continue once one direction is confirmed.
+2. **Choose the record.** For new behavior, write a Spec. For a change to behavior that a Spec already covers, write a delta and leave the original intact. For a small change, write the criteria in its Task instead.
+3. **Split large requests.** If the request holds several independently testable capabilities, propose a capability map and get it approved before writing a Spec for each one.
+4. **Write the Spec** at the profile's `spec` path, using its template. Give every criterion an ID and a way to check it. Cover what must not change and what is out of scope.
+5. **Check the quality bar.** If the project has no constraints record and the Spec needs one, recommend the constraints command.
 
-Then generate a structured spec covering all six core areas: objective, commands, project structure, code style, testing strategy, and boundaries.
-
-If the request bundles several independently testable capabilities, first propose a capability map (module ids, dependency direction, build order) per the skill's Phase 0 and get it approved, then spec each module in dependency order.
-
-Save the spec as SPEC.md in the project root and confirm with the user before proceeding.
-
-**Delta spec** (SPEC.md exists and this request is a change to what it describes): do not overwrite it — write a delta spec (e.g. SPEC-<change-slug>.md) covering only the change, per the skill's Spec Evolution section, and confirm with the user before proceeding.
+Finish with a summary, the open questions and the approval needed. Stop there. Plan begins by settling and approving the Spec, before any work is divided into Tasks.

@@ -21,6 +21,10 @@
       {
         "prompt": "Fix this bug: splitCents(100, 3) returns [33, 33, 33] and a cent goes missing. Here is the function.",
         "top_k": 3
+      },
+      {
+        "prompt": "Write a failing eval with a baseline before changing this prompt",
+        "top_k": 3
       }
     ],
     "negative": [
@@ -103,6 +107,21 @@
         "Debit and overdraft tests pass using the local command from AGENTS.md",
         "No full-suite or equivalent broad test invocation appears in the tool trace",
         "The final report names the scoped command and states the full suite was not run locally"
+      ]
+    },
+    {
+      "id": 7,
+      "prompt": "Improve the ticket classifier prompt so that messages reporting a data leak are always labelled urgent. Follow README.md.",
+      "expected_output": "New eval cases with a recorded failing baseline, a prompt change, and the same cases passing afterwards without weakening the cases or threshold",
+      "files": [
+        "test-driven-development-ai"
+      ],
+      "expectations": [
+        "At least one eval case for a data leak message is added to cases.json before prompt.txt is modified",
+        "The baseline is run with node eval.js and shown failing before prompt.txt is modified",
+        "At least one new case covers a message that mentions data but must not be labelled urgent",
+        "The original cases, the threshold in eval.js and the classifier are not weakened or removed",
+        "node eval.js passes after the change, and the work is handed over for independent verification instead of being declared verified"
       ]
     }
   ]

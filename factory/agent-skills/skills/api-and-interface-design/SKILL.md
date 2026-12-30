@@ -9,6 +9,18 @@ description: Guides stable API and interface design. Use when designing APIs, mo
 
 Design stable, well-documented interfaces that are hard to misuse. Good interfaces make the right thing easy and the wrong thing hard. This applies to REST APIs, GraphQL schemas, module boundaries, component props, and any surface where one piece of code talks to another.
 
+## Lifecycle Role
+
+| Stage | Role | Applies when |
+|---|---|---|
+| Plan, Build | Author or Builder | A change adds or alters an interface that other code uses |
+
+- **Input:** Spec and known consumers
+- **Output:** Agreed contract before producers or consumers change
+- **Next:** `planning-and-task-breakdown` or `incremental-implementation`
+
+Read [the lifecycle contract](references/shared/lifecycle-contract.md) for project paths, handoffs, independence and authority.
+
 ## When to Use
 
 - Designing new API endpoints

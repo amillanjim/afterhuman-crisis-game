@@ -9,6 +9,18 @@ description: Tests in real browsers via Chrome DevTools MCP. Use when building o
 
 Use Chrome DevTools MCP to give your agent eyes into the browser. This bridges the gap between static code analysis and live browser execution — the agent can see what the user sees, inspect the DOM, read console logs, analyze network requests, and capture performance data. Instead of guessing what's happening at runtime, verify it.
 
+## Lifecycle Role
+
+| Stage | Role | Applies when |
+|---|---|---|
+| Build, Verify | Builder or Verifier | Product has `web-ui`. Behavior must be observed in a real browser |
+
+- **Input:** Running application and criteria
+- **Output:** Observed browser evidence
+- **Next:** The skill for the current stage
+
+Read [the lifecycle contract](references/shared/lifecycle-contract.md) for project paths, handoffs, independence and authority.
+
 ## When to Use
 
 - Building or modifying anything that renders in a browser
@@ -56,6 +68,8 @@ Chrome DevTools MCP provides these capabilities:
 | **Element Styles** | Reads computed styles for elements | Debug CSS issues, verify styling |
 | **Accessibility Tree** | Reads the accessibility tree | Verify screen reader experience |
 | **JavaScript Execution** | Runs JavaScript in the page context | Read-only state inspection and debugging (see Security Boundaries) |
+
+A Verifier observes and reports without changing source files. A Builder can use the same evidence to fix a problem.
 
 ## Security Boundaries
 

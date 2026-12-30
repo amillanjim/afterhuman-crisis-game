@@ -9,6 +9,18 @@ description: Audits existing interfaces for WCAG 2.2 AA conformance and remediat
 
 Accessibility is not a polish step — it's a legal requirement in many jurisdictions, an engineering quality standard, and a prerequisite for shipping. This skill audits existing interfaces, triages the findings, and remediates verified violations. The goal is WCAG 2.2 AA compliance supported by automated tools and manual testing.
 
+## Lifecycle Role
+
+| Stage | Role | Applies when |
+|---|---|---|
+| Build, Review | Builder or Reviewer | Product has `web-ui`. A web interface needs an audit or a fix |
+
+- **Input:** Interface and accessibility criteria
+- **Output:** Reviewer: findings. Builder: tested fixes
+- **Next:** Verify after a change. Otherwise the stage that owns the finding
+
+Read [the lifecycle contract](references/shared/lifecycle-contract.md) for project paths, handoffs, independence and authority.
+
 ## When to Use
 
 - Before shipping a user-facing change that needs an accessibility audit
@@ -18,6 +30,8 @@ Accessibility is not a polish step — it's a legal requirement in many jurisdic
 - When remediating verified accessibility violations
 
 **Do NOT use** for building new UI components from scratch; use `frontend-ui-engineering` for construction guidance. Do not use for backend-only changes, CLIs, or library code with no UI output.
+
+As a Reviewer, use this skill to find and report problems with their owning stage. Do not change the candidate. As a Builder, implement the fix and return the new candidate to Verify.
 
 ## Workflow
 
@@ -76,6 +90,8 @@ Automated checks are a smoke test, not proof of conformance. Complete the audit 
 5. Test focus visibility — is the focus ring visible against all backgrounds?
 
 ### Phase 4: Fix Violations
+
+This phase belongs to Build. A Reviewer stops after Phase 3 and reports the findings.
 
 For each finding, apply the remediation in order:
 

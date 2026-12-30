@@ -24,6 +24,8 @@ Apply this to every change before declaring it done.
 - [ ] New behavior is covered by tests that fail without the change and pass with it
 - [ ] Existing tests still pass; no regressions introduced
 - [ ] Edge cases and error paths are handled, not just the happy path
+- [ ] AI behavior meets its eval threshold, compared with a recorded baseline
+- [ ] An agent that did not contribute verified this exact revision
 
 ### Quality
 - [ ] Code reveals intent through naming and structure; no comments needed to explain *what* it does

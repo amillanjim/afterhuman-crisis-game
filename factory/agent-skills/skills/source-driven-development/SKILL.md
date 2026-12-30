@@ -9,6 +9,18 @@ description: Grounds every implementation decision in official documentation. Us
 
 Every framework-specific code decision must be backed by official documentation. Don't implement from memory — verify, cite, and let the user see your sources. Training data goes stale, APIs get deprecated, best practices evolve. This skill ensures the user gets code they can trust because every pattern traces back to an authoritative source they can check.
 
+## Lifecycle Role
+
+| Stage | Role | Applies when |
+|---|---|---|
+| Plan, Build | Author or Builder | Correctness depends on a specific framework or version |
+
+- **Input:** Detected stack and versions
+- **Output:** Choice or code backed by official sources
+- **Next:** The skill for the current stage
+
+Read [the lifecycle contract](references/shared/lifecycle-contract.md) for project paths, handoffs, independence and authority.
+
 ## When to Use
 
 - The user wants code that follows current best practices for a given framework

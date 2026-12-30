@@ -9,38 +9,40 @@ description: Discovers and invokes agent skills. Use when starting a session, or
 
 Agent Skills is a collection of engineering workflow skills organized by development phase. Each skill encodes a specific process that senior engineers follow. This meta-skill helps you discover and apply the right skill for your current task.
 
+## Lifecycle Role
+
+| Stage | Role | Applies when |
+|---|---|---|
+| All | Any | Starting work or choosing a skill |
+
+- **Input:** Request or assigned Task
+- **Output:** Stage, role and skills to use
+- **Next:** The first skill for that stage
+
+Read [the lifecycle contract](references/shared/lifecycle-contract.md) for project paths, handoffs, independence and authority.
+
 ## Skill Discovery
 
-When a task arrives, identify the development phase and apply the corresponding skill:
+1. Read the project profile, the project instructions and the assigned Task.
+2. Find the stage. Use the stage of the work, not of the tool. A test that you write while implementing belongs to Build.
+3. Confirm your role. If you built the candidate, you cannot verify or review it.
+4. Start with the main skill for the stage and add the others that apply.
 
 ```
-Task arrives
+What do you have?
     │
-    ├── Don't know what you want yet? ──────→ interview-me
-    ├── Have a rough concept, need variants? → idea-refine
-    ├── New project/feature/change? ──→ spec-driven-development
-    ├── No quality bar written down? ──→ constraint-driven-development
-    ├── Have a spec, need tasks? ──────→ planning-and-task-breakdown
-    ├── Implementing code? ────────────→ incremental-implementation
-    │   ├── UI work? ─────────────────→ frontend-ui-engineering
-    │   ├── API work? ────────────────→ api-and-interface-design
-    │   ├── Need better context? ─────→ context-engineering
-    │   ├── Need doc-verified code? ───→ source-driven-development
-    │   └── Stakes high / unfamiliar code? ──→ doubt-driven-development
-    ├── Writing/running tests? ────────→ test-driven-development
-    │   └── Browser-based? ───────────→ browser-testing-with-devtools
-    ├── Something broke? ──────────────→ debugging-and-error-recovery
-    ├── Reviewing code? ───────────────→ code-review-and-quality
-    │   ├── Too complex? ─────────────→ code-simplification
-    │   ├── Security concerns? ───────→ security-and-hardening
-    │   ├── Performance concerns? ────→ performance-optimization
-    │   └── Accessibility concerns? ──→ accessibility-engineering
-    ├── Committing/branching? ─────────→ git-workflow-and-versioning
-    ├── CI/CD pipeline work? ──────────→ ci-cd-and-automation
-    ├── Deprecating/migrating? ────────→ deprecation-and-migration
-    ├── Writing docs/ADRs? ───────────→ documentation-and-adrs
-    ├── Adding logs/metrics/alerts? ───→ observability-and-instrumentation
-    └── Deploying/launching? ─────────→ shipping-and-launch
+    ├── An unclear request ───────────────→ DEFINE  interview-me
+    ├── A goal without a direction ───────→ DEFINE  idea-refine
+    ├── A direction without criteria ─────→ DEFINE  spec-driven-development
+    ├── No agreed quality bar ────────────→ DEFINE  constraint-driven-development
+    ├── A draft or approved Spec ─────────→ PLAN    planning-and-task-breakdown
+    ├── A Task ready to implement ────────→ BUILD   incremental-implementation
+    │                                               with test-driven-development
+    ├── A bug or failed check to fix ─────→ BUILD   debugging-and-error-recovery
+    ├── A candidate another agent built ──→ VERIFY  independent-verification
+    ├── A verified candidate ─────────────→ REVIEW  code-review-and-quality
+    ├── An approved candidate ────────────→ SHIP    shipping-and-launch
+    └── A new session or lost focus ──────→ any     context-engineering
 ```
 
 ## Core Operating Behaviors
@@ -112,7 +114,7 @@ Your job is surgical precision, not unsolicited renovation.
 
 Every skill includes a verification step. A task is not complete until verification passes. "Seems right" is never sufficient — there must be evidence (passing tests, build output, runtime data).
 
-Per-skill verification is the local check. The project-wide bar that applies to *every* change, regardless of which skill is active, is the Definition of Done: tests pass, no regressions, behavior verified at runtime, docs updated. See `references/shared/definition-of-done.md`. It complements each task's acceptance criteria rather than replacing them.
+Checks that you run on your own work are the local check. An independent agent then verifies the candidate. The project-wide bar that applies to *every* change, regardless of which skill is active, is the Definition of Done: tests pass, no regressions, behavior verified at runtime, docs updated. See `references/shared/definition-of-done.md`. It complements each task's acceptance criteria rather than replacing them.
 
 ## Failure Modes to Avoid
 
@@ -135,60 +137,51 @@ These are the subtle errors that look like productivity but create problems:
 
 2. **Skills are workflows, not suggestions.** Follow the steps in order. Don't skip verification steps.
 
-3. **Multiple skills can apply.** A feature implementation might involve `idea-refine` → `spec-driven-development` → `planning-and-task-breakdown` → `incremental-implementation` → `test-driven-development` → `code-review-and-quality` → `code-simplification` → `shipping-and-launch` in sequence.
+3. **Multiple skills can apply.** Combine skills from the same stage. Move to the next stage only when the current one meets its exit condition.
 
-4. **When in doubt, start with a spec.** If the task is non-trivial and there's no spec, begin with `spec-driven-development`.
+4. **When in doubt, start with a spec.** If behavior will change and there are no testable criteria, begin with `spec-driven-development`.
+
+5. **The profile decides what applies.** Do not use a skill marked with a capability that the product does not have.
 
 ## Lifecycle Sequence
 
-For a complete feature, the typical skill sequence is:
-
 ```
-1.  interview-me                → Extract what the user actually wants
-2.  idea-refine                 → Refine vague ideas
-3.  spec-driven-development     → Define what we're building
-4.  planning-and-task-breakdown → Break into verifiable chunks
-5.  context-engineering         → Load the right context
-6.  source-driven-development   → Verify against official docs
-7.  incremental-implementation  → Build slice by slice
-8.  observability-and-instrumentation → Instrument as you build (runs parallel with 7-9, not after)
-9.  doubt-driven-development    → Cross-examine non-trivial decisions in-flight
-10. test-driven-development     → Prove each slice works
-11. code-review-and-quality     → Review before merge
-12. code-simplification         → Reduce unnecessary complexity while preserving behavior
-13. git-workflow-and-versioning → Clean commit history
-14. documentation-and-adrs      → Document decisions
-15. deprecation-and-migration   → Retire old systems and move users safely when needed
-16. shipping-and-launch         → Deploy safely
+DEFINE → PLAN → BUILD → VERIFY → REVIEW → SHIP
+                  ▲        │        │       │
+                  └────────┴────────┴───────┘
+        A failure returns to the stage that owns it
 ```
 
-Not every task needs every skill. A bug fix might only need: `debugging-and-error-recovery` → `test-driven-development` → `code-review-and-quality`.
+Scale each stage to the change. A small bug fix can define its criteria in the Task, but another agent still verifies the result. Record why a stage does not apply.
 
 ## Quick Reference
 
-| Phase | Skill | One-Line Summary |
-|-------|-------|-----------------|
-| Define | interview-me | Surface what the user actually wants before any plan, spec, or code exists |
-| Define | idea-refine | Refine ideas through structured divergent and convergent thinking |
-| Define | spec-driven-development | Requirements and acceptance criteria before code |
-| Plan | planning-and-task-breakdown | Decompose into small, verifiable tasks |
-| Build | incremental-implementation | Thin vertical slices, test each before expanding |
-| Build | source-driven-development | Verify against official docs before implementing |
-| Build | doubt-driven-development | Adversarial fresh-context review of every non-trivial decision |
-| Build | context-engineering | Right context at the right time |
-| Build | frontend-ui-engineering | Production-quality UI with accessibility |
-| Build | api-and-interface-design | Stable interfaces with clear contracts |
-| Verify | test-driven-development | Failing test first, then make it pass |
-| Verify | browser-testing-with-devtools | Chrome DevTools MCP for runtime verification |
-| Verify | debugging-and-error-recovery | Reproduce → localize → fix → guard |
-| Review | code-review-and-quality | Five-axis review with quality gates |
-| Review | code-simplification | Preserve behavior while reducing unnecessary complexity |
-| Review | security-and-hardening | OWASP prevention, input validation, least privilege |
-| Review | performance-optimization | Measure first, optimize only what matters |
-| Review | accessibility-engineering | Audit an existing interface for WCAG 2.2 AA and remediate the violations found |
-| Ship | git-workflow-and-versioning | Atomic commits, clean history |
-| Ship | ci-cd-and-automation | Automated quality gates on every change |
-| Ship | deprecation-and-migration | Remove old systems and migrate users safely |
-| Ship | documentation-and-adrs | Document the why, not just the what |
-| Ship | observability-and-instrumentation | Structured logs, RED metrics, traces, symptom-based alerts |
-| Ship | shipping-and-launch | Pre-launch checklist, monitoring, rollback plan |
+| Stage | Skill | Role | Use |
+|-------|-------|------|-----|
+| All | `using-agent-skills` | Any | Find the stage, role and skills for the work |
+| All | `context-engineering` | Any | Load the right context and hand work between sessions |
+| Define | `interview-me` | Author | Find out what the user actually wants |
+| Define | `idea-refine` | Author | Compare directions and choose one |
+| Define | `spec-driven-development` | Author | Write testable criteria before code |
+| Define, Build | `constraint-driven-development` | Author or Builder | Set the quality bar and guard it |
+| Plan | `planning-and-task-breakdown` | Author | Divide the Spec into verifiable Tasks |
+| Plan, Build | `api-and-interface-design` | Author or Builder | Agree on interfaces before building them |
+| Plan, Build | `documentation-and-adrs` | Author or Builder | Record decisions and keep documentation current |
+| Plan, Build | `deprecation-and-migration` | Author or Builder | Replace and remove systems safely |
+| Build | `incremental-implementation` | Builder | Implement one small step at a time |
+| Build | `test-driven-development` | Builder | Prove behavior with a failing test or eval first |
+| Plan, Build | `source-driven-development` | Author or Builder | Check official sources before relying on a framework |
+| Plan, Build | `doubt-driven-development` | Author or Builder | Challenge risky decisions while work is in progress |
+| Build | `frontend-ui-engineering` | Builder | Build web interfaces (only with `web-ui`) |
+| Build | `observability-and-instrumentation` | Builder | Make released behavior diagnosable |
+| Build | `code-simplification` | Builder | Simplify code without changing behavior |
+| Build, Verify | `debugging-and-error-recovery` | Builder or Verifier | Find the cause, then fix it in Build |
+| Build, Ship | `git-workflow-and-versioning` | Builder or Release coordinator | Keep changes small and traceable |
+| Build, Ship | `ci-cd-and-automation` | Builder or Release coordinator | Automate checks and delivery |
+| Verify | `independent-verification` | Verifier | Test a candidate that another agent built |
+| Build, Verify | `browser-testing-with-devtools` | Builder or Verifier | Observe behavior in a real browser (only with `web-ui`) |
+| Review | `code-review-and-quality` | Reviewer | Judge a verified candidate before merge |
+| Build, Review | `security-and-hardening` | Builder or Reviewer | Protect trust boundaries |
+| Build, Review | `performance-optimization` | Builder or Reviewer | Measure, then improve performance |
+| Build, Review | `accessibility-engineering` | Builder or Reviewer | Audit and fix web accessibility (only with `web-ui`) |
+| Ship | `shipping-and-launch` | Release coordinator | Prepare a release that someone else authorizes |

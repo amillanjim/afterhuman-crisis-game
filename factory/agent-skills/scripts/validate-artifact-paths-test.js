@@ -219,10 +219,13 @@ test('guards the Copilot setup doc, whose prompt-file aliases name the artifacts
   assert.match(result.stdout, /specs\/\[name\]\/spec\.md/);
 });
 
-test('spec-driven-development saves the capability map and module specs under spec/, not the project root', () => {
-  const skill = fs.readFileSync(path.join(__dirname, '..', 'skills', 'spec-driven-development', 'SKILL.md'), 'utf8');
+test('the capability map and module specs default to spec/, not the project root', () => {
+  const read = (...parts) => fs.readFileSync(path.join(__dirname, '..', ...parts), 'utf8');
+  const contract = read('references', 'lifecycle-contract.md');
+  const skill = read('skills', 'spec-driven-development', 'SKILL.md');
 
-  assert.match(skill, /spec\/capability-map\.md/);
-  assert.match(skill, /spec\/SPEC-identity\.md/);
+  assert.match(contract, /spec\/capability-map\.md/);
+  assert.match(contract, /spec\/SPEC-identity\.md/);
+  assert.match(skill, /Without a profile, use the module defaults in the lifecycle contract/);
   assert.doesNotMatch(skill, /at the project root and each module/);
 });

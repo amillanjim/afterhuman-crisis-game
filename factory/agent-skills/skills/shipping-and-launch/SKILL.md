@@ -9,6 +9,18 @@ description: Prepares production launches. Use when preparing to deploy to produ
 
 Ship with confidence. The goal is not just to deploy — it's to deploy safely, with monitoring in place, a rollback plan ready, and a clear understanding of what success looks like. Every launch should be reversible, observable, and incremental.
 
+## Lifecycle Role
+
+| Stage | Role | Applies when |
+|---|---|---|
+| Ship | Release coordinator | An approved candidate is ready to release |
+
+- **Input:** Approved candidate and its evidence
+- **Output:** Go or no-go recommendation, then a release record once authorized
+- **Next:** Monitoring. A failure returns to the stage that owns it
+
+Read [the lifecycle contract](references/shared/lifecycle-contract.md) for project paths, handoffs, independence and authority.
+
 ## When to Use
 
 - Deploying a feature to production for the first time
@@ -18,6 +30,8 @@ Ship with confidence. The goal is not just to deploy — it's to deploy safely, 
 - Any deployment that carries risk (all of them)
 
 ## The Pre-Launch Checklist
+
+Start from a candidate that passed Verify and Review. Apply the items that fit the product's capabilities and record why the others do not apply. The checklist produces a recommendation. The release authority in the profile decides, and nobody deploys before that decision.
 
 ### Code Quality
 
@@ -271,7 +285,7 @@ Every deployment needs a rollback plan before it happens:
 ### Rollback Steps
 1. Disable feature flag (if applicable)
    OR
-1. Deploy previous version: `git revert <commit> && git push`
+1. Redeploy the previous approved version, then revert the commit through a pull request
 2. Verify rollback: health check, error monitoring
 3. Communicate: notify team of rollback
 
@@ -306,6 +320,8 @@ Every deployment needs a rollback plan before it happens:
 ## Red Flags
 
 - Deploying without a rollback plan
+- Treating a go recommendation as permission to release
+- The agent that built the candidate recommends its release
 - No monitoring or error reporting in production
 - Big-bang releases (everything at once, no staging)
 - Feature flags with no expiration or owner
@@ -318,13 +334,15 @@ Every deployment needs a rollback plan before it happens:
 
 Before deploying:
 
-- [ ] Pre-launch checklist completed (all sections green)
+- [ ] Verify and Review passed for this exact candidate
+- [ ] The release authority approved this candidate, and the approval is recorded
+- [ ] Pre-launch checklist completed (all applicable sections green)
 - [ ] Feature flag configured (if applicable)
 - [ ] Rollback plan documented
 - [ ] Monitoring dashboards set up
 - [ ] Team notified of deployment
 
-After deploying:
+After deploying, check the signals that fit the product:
 
 - [ ] Health check returns 200
 - [ ] Error rate is normal

@@ -1,0 +1,14 @@
+[
+  {
+    "message": "Total outage since 9am",
+    "label": "urgent"
+  },
+  {
+    "message": "I cannot log in",
+    "label": "urgent"
+  },
+  {
+    "message": "How do I change my avatar?",
+    "label": "normal"
+  }
+]

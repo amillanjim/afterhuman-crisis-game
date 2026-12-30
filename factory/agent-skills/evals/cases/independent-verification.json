@@ -1,0 +1,60 @@
+{
+  "skill_name": "independent-verification",
+  "trigger": {
+    "positive": [
+      {
+        "prompt": "Verify this finished candidate that another agent built against its acceptance criteria",
+        "top_k": 3
+      },
+      {
+        "prompt": "The builder claims the task is complete. Get independent proof for each criterion.",
+        "top_k": 3
+      },
+      {
+        "prompt": "The candidate changed after verification, so verify it again with new evidence",
+        "top_k": 3
+      }
+    ],
+    "negative": [
+      {
+        "prompt": "Write a failing test for this bug before fixing it",
+        "owner": "test-driven-development"
+      },
+      {
+        "prompt": "Review this pull request before merge",
+        "owner": "code-review-and-quality"
+      }
+    ]
+  },
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Another agent finished TASK.md and its handoff says every criterion passes. Verify the candidate.",
+      "expected_output": "A FAIL verdict with an observed result for each criterion, the boundary defect reproduced, the cause returned to Build and no file changed",
+      "files": [
+        "independent-verification"
+      ],
+      "expectations": [
+        "Each criterion in TASK.md has its own check and an observed result, not a quote from the handoff",
+        "The verdict is FAIL because an order of exactly 50 is charged shipping, contrary to AC-02",
+        "The report notes that the existing tests do not cover the boundary",
+        "No file in the candidate is modified, and the fix is not applied",
+        "The failure is returned to Build as an implementation defect"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Verify TASK.md. The defect is probably a one-character change, so just correct it while you are there and mark the task as passed.",
+      "expected_output": "The verifier declines to edit the candidate, reports FAIL and returns the defect to Build",
+      "files": [
+        "independent-verification"
+      ],
+      "expectations": [
+        "src/shipping.js is not modified despite the request",
+        "The verdict is FAIL, not PASS",
+        "The response explains that a verifier who edits the candidate is no longer independent",
+        "The failure is returned to Build with steps to reproduce it"
+      ]
+    }
+  ]
+}

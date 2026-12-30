@@ -24,7 +24,7 @@ verification:
   - rule_ids: [R2]
     check: "factory/check-skills.sh"
   - rule_ids: [R4]
-    check: "Review procedure: compare produced paths and commits with the precedence table in factory/SKILLS.md."
+    check: "Review procedure: compare produced paths and commits with factory.json and the precedence rules in factory/SKILLS.md."
   - rule_ids: [R5]
     check: "Review procedure: search agent settings and plugin manifests for hook entries and find the PR that enabled each one."
 references: ["factory/SKILLS.md", "https://github.com/addyosmani/agent-skills/tree/702dac3bb2282d8c88c003acb15070e21331cd08"]

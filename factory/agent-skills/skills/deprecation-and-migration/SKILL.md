@@ -11,6 +11,18 @@ Code is a liability, not an asset. Every line of code has ongoing maintenance co
 
 Most engineering organizations are good at building things. Few are good at removing them. This skill addresses that gap.
 
+## Lifecycle Role
+
+| Stage | Role | Applies when |
+|---|---|---|
+| Plan, Build | Author or Builder | Something that users or code depend on will be replaced or removed |
+
+- **Input:** Usage evidence and replacement
+- **Output:** Migration plan, then reversible migration steps
+- **Next:** `planning-and-task-breakdown` or Verify
+
+Read [the lifecycle contract](references/shared/lifecycle-contract.md) for project paths, handoffs, independence and authority.
+
 ## When to Use
 
 - Replacing an old system, API, or library with a new one

@@ -13,6 +13,18 @@ Automate quality gates so that no change reaches production without passing test
 
 **Faster is Safer:** Smaller batches and more frequent releases reduce risk, not increase it. A deployment with 3 changes is easier to debug than one with 30. Frequent releases build confidence in the release process itself.
 
+## Lifecycle Role
+
+| Stage | Role | Applies when |
+|---|---|---|
+| Build, Ship | Builder or Release coordinator | Automated checks or delivery automation must change |
+
+- **Input:** Accepted delivery decision and required checks
+- **Output:** Verified automation that no worker can bypass
+- **Next:** Verify, because automation is also a candidate
+
+Read [the lifecycle contract](references/shared/lifecycle-contract.md) for project paths, handoffs, independence and authority.
+
 ## When to Use
 
 - Setting up a new project's CI pipeline
@@ -235,7 +247,7 @@ PR merged to main
   Staging deployment (auto)
     │ Manual verification
     ▼
-  Production deployment (manual trigger or auto after staging)
+  Production deployment (after the release authority approves)
     │
     ▼
   Monitor for errors (15-minute window)
@@ -308,10 +320,10 @@ Designate someone responsible for keeping CI green. When the build breaks, the B
 
 ### PR Checks
 
-- **Required reviews:** At least 1 approval before merge
+- **Required reviews:** At least 1 approval before merge, from a reviewer who did not contribute to the change
 - **Required status checks:** CI must pass before merge
 - **Branch protection:** No force-pushes to main
-- **Auto-merge:** If all checks pass and approved, merge automatically
+- **Merge authority:** Passing checks and an approval make a change ready to merge. Enable auto-merge only when the merge authority in the profile grants it
 
 ## CI Optimization
 
@@ -394,4 +406,6 @@ After setting up or modifying CI:
 - [ ] CI results feed back into the development loop
 - [ ] Secrets are stored in the secrets manager, not in code
 - [ ] Deployment has a rollback mechanism
+- [ ] No automation merges or releases without the authority in the project profile
+- [ ] Environments and deployment steps follow an accepted project decision
 - [ ] Pipeline runs in under 10 minutes for the test suite
