@@ -25,7 +25,7 @@ Start three subagents with the Agent tool in a single turn. Each call passes the
 2. **`security-auditor`** — Check vulnerabilities, secrets, permissions and dependencies.
 3. **`test-engineer`** — Report coverage gaps in normal, boundary, failure and recovery cases. Ask for a report only, with no edits.
 
-Give each one the candidate revision, Spec and evidence. Specialists do not start other specialists. Skip this phase only when Review already covered the same revision with all three, or when the change touches 2 files or fewer, has fewer than 50 changed lines, and does not touch authentication, permissions, payments, data access or configuration.
+Give each one the candidate revision, Spec and evidence, without your own findings or hints. Specialists do not start other specialists. Skip this phase only when Review already covered the same revision with all three, or when the change touches 2 files or fewer, has fewer than 50 changed lines, and does not touch authentication, permissions, payments, data access or configuration.
 
 ## Phase C — Prepare the recommendation
 

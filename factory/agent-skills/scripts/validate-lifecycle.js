@@ -31,6 +31,9 @@ const COMMAND_SURFACES = [
   ['.gemini/commands', '.toml'],
   ['commands', '.toml'],
 ];
+// A brief points to records. Any other field could carry a hint.
+const BRIEF_FIELDS = ['Repository', 'Task', 'Spec', 'Approved plan entry', 'Rules', 'Checks', 'Verify report', 'Base', 'Candidate'];
+const NO_HINTS = ['Do not open the code', 'Send only this brief', 'Do not add what to look for'];
 const TOML_NAMES = { plan: 'planning' };
 
 const read = (file) => fs.readFileSync(file, 'utf8');
@@ -124,11 +127,31 @@ function validate(root) {
       if (agent && !(text.includes(`\`${agent}\` agent in a fresh context`))) {
         errors.push(`${file}: must start the '${agent}' agent in a fresh context`);
       }
+      if (agent && !NO_HINTS.every((phrase) => text.includes(phrase))) {
+        errors.push(`${file}: must keep the brief free of hints`);
+      }
+      const brief = agent && (text.match(/```text\n([\s\S]*?)```/) || ['', ''])[1];
+      for (const [, field] of (brief || '').matchAll(/^ *([A-Z][^:\n]*):/gm)) {
+        if (!BRIEF_FIELDS.includes(field)) errors.push(`${file}: the brief has an unexpected field '${field}'`);
+      }
+      if (command === 'build' && !text.includes('any hint about what to check')) {
+        errors.push(`${file}: must keep the brief free of hints`);
+      }
     }
   }
 
   // Agents
   const agents = stems(path.join(root, 'agents'), '.md');
+  for (const agent of Object.values(lifecycle.independentCommands)) {
+    if (!lifecycle.agentSkills?.[agent]) errors.push(`lifecycle.json: agent '${agent}' has no skill to preload`);
+  }
+  for (const [agent, skill] of Object.entries(lifecycle.agentSkills || {})) {
+    const file = path.join(root, 'agents', `${agent}.md`);
+    if (!skills.includes(skill)) errors.push(`lifecycle.json: agent skill '${skill}' does not exist`);
+    if (!fs.existsSync(file) || !read(file).split('\n---\n')[0].split('\n').includes(`skills: ${skill}`)) {
+      errors.push(`agents/${agent}.md: must preload '${skill}'`);
+    }
+  }
   for (const agent of agents) fixedPaths(errors, `agents/${agent}.md`, read(path.join(root, 'agents', `${agent}.md`)));
   for (const agent of new Set([...lifecycle.reportOnlyAgents, ...Object.values(lifecycle.independentCommands)])) {
     if (!agents.includes(agent)) {

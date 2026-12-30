@@ -49,7 +49,7 @@ A skill with a capability applies only when the product has it. For example, `we
 ## 3. Keep judgment independent
 
 - The agent that planned a fix, wrote the code or edited the candidate cannot verify or review it.
-- Start the Verifier and Reviewer in a fresh context. Give them the candidate revision, the criteria and the applicable rules. Leave out the Builder's reasoning and conclusions.
+- Start the Verifier and Reviewer in a fresh context. Give them the candidate revision, the criteria and the applicable rules. Leave out the Builder's reasoning and conclusions, and any hint about what to look for. A session that did not build the candidate does not analyze the code before it starts them.
 - Verifiers and Reviewers do not change the candidate. Run experiments that edit files in a disposable copy.
 - An agent that built the candidate may start the Verifier or Reviewer. It reports their verdict unchanged.
 - A changed candidate returns to Verify. Earlier results do not carry over.

@@ -244,8 +244,9 @@ This catches issues that a single model might miss — different models have dif
 
 **Example prompt for a review agent:**
 ```
-Review this code change for correctness, security, and adherence to
-our project conventions. The spec says [X]. The change should [Y].
+Review this candidate for correctness, security, and adherence to
+our project conventions. Task: [link]. Spec: [link and revision].
+Base and candidate: [revisions].
 Flag any issues as Critical, Required, Optional, or Nit.
 ```
 

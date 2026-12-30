@@ -42,6 +42,10 @@
     "verify": "verifier",
     "review": "code-reviewer"
   },
+  "agentSkills": {
+    "verifier": "independent-verification",
+    "code-reviewer": "code-review-and-quality"
+  },
   "reportOnlyAgents": ["verifier", "code-reviewer", "security-auditor", "accessibility-auditor", "web-performance-auditor"],
   "skills": {
     "accessibility-engineering": {

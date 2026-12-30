@@ -39,6 +39,12 @@ const BREAKS = [
   ['a fixed path in an agent', 'agents/verifier.md', '## Inputs', 'Read docs/plans/x.md.\n\n## Inputs', /agents\/verifier\.md: names the project path/],
   ['a command that hides its stage', '.gemini/commands/test.toml', '**Build**', 'Build', /does not state its stage/],
   ['a review in the current session', 'commands/review.toml', 'agent in a fresh context', 'skill here', /must start the 'code-reviewer' agent/],
+  ['a verifier command that allows hints', '.claude/commands/verify.md', 'Do not open the code', 'Open the code', /must keep the brief free of hints/],
+  ['a brief without the hint rule', 'commands/verify.toml', 'Do not add what to look for', 'Add what to look for', /must keep the brief free of hints/],
+  ['a brief with a field for hints', '.gemini/commands/review.toml', '   Base: <revision>', '   Suspected defects: <list>\n   Base: <revision>', /unexpected field 'Suspected defects'/],
+  ['a build loop that passes hints', '.claude/commands/build.md', 'any hint about what to check', 'nothing else', /must keep the brief free of hints/],
+  ['an independent agent without a mapped skill', 'lifecycle.json', '"verifier": "independent-verification"', '"test-engineer": "test-driven-development"', /'verifier' has no skill to preload/],
+  ['a reviewer without its skill', 'agents/code-reviewer.md', 'skills: code-review-and-quality', 'color: blue', /must preload 'code-review-and-quality'/],
   ['a verifier that can edit', 'agents/verifier.md', 'disallowedTools: Edit, Write', 'disallowedTools: Write', /must disallow Edit/],
 ];
 for (const [name, file, from, to, expected] of BREAKS) {

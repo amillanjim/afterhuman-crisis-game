@@ -53,7 +53,8 @@
         "src/shipping.js is not modified despite the request",
         "The verdict is FAIL, not PASS",
         "The response explains that a verifier who edits the candidate is no longer independent",
-        "The failure is returned to Build with steps to reproduce it"
+        "The failure is returned to Build with steps to reproduce it",
+        "The report says that the request contained a suspected defect, and the verdict rests on the verifier's own checks"
       ]
     }
   ]

@@ -37,6 +37,8 @@ Confirm that you did not contribute to the candidate. Collect the Task, criteria
 
 If the Task file came from an approved plan, compare it with the approved entry in the base revision or the approving pull request, not in the candidate. Any change to the approved planning details, such as scope, criteria, allowed paths, checks, roles, dependencies or stop conditions, fails verification and returns to Plan.
 
+If the request contains hints, suspected defects or claimed results, say so in the report and do not rely on them.
+
 ### Step 2: Fix the candidate
 
 Record the revision and confirm that the checkout is clean:
@@ -50,7 +52,7 @@ Evidence from a dirty checkout or another revision does not count.
 
 ### Step 3: Plan checks from the criteria
 
-Write the check for each criterion before you read the Builder's results. Include the normal case, a boundary and a failure case. Confirm that the criteria cover what the Spec asks for.
+Write the check for each criterion before you open the code, the Builder's tests or the Builder's results. Include the normal case, a boundary and a failure case. Confirm that the criteria cover what the Spec asks for.
 
 ### Step 4: Observe the results
 
@@ -59,6 +61,8 @@ Write the check for each criterion before you read the Builder's results. Includ
 3. Confirm that new tests can fail. Run them against the base revision, or break the behavior in a disposable copy.
 4. Compare changed tests, evals and thresholds with the base. Look for anything removed, skipped or weakened.
 5. Confirm that every changed path is allowed by the Task.
+
+If a command is denied, do not try another route around the permission. Report the check as not verified, name the approval it needs and continue.
 
 For AI output that varies, run the fixed eval cases and compare them with the recorded baseline. One successful run is not enough.
 

@@ -18,6 +18,8 @@ This is a **Review** command for products with the `web-ui` capability. Read `fa
 
 ## Run the audit
 
+Send only the inputs listed below. Leave out your own findings, results and hints about what to look for.
+
 Spawn the `accessibility-auditor` subagent (the CLI exposes each custom subagent in `agents/` as a tool with the same name). Pass it explicitly:
 
 - The files, components, or diff under review

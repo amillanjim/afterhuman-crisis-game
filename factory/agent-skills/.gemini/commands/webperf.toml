@@ -19,6 +19,8 @@ Quick mode — default when none of the above are available. Scan source code fo
 
 ## Run the audit
 
+Send only the inputs listed below. Leave out your own findings, results and hints about what to look for.
+
 Start the `web-performance-auditor` agent in a fresh context. If agents are unavailable, use a new session that did not contribute to the candidate and follow agents/web-performance-auditor.md exactly. Work from:
 
 - The files, components, or diff under review
